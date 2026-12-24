@@ -589,6 +589,11 @@ function Field({ label, children, half = false }: { label: string; children: Rea
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 
+/** Only the keys of ResumeData whose value is an array. */
+type ArrayKeys = {
+  [K in keyof ResumeData]: ResumeData[K] extends unknown[] ? K : never;
+}[keyof ResumeData];
+
 const STORAGE_KEY = "resume-builder-v1";
 
 export default function ResumeBuilder() {
@@ -666,20 +671,30 @@ export default function ResumeBuilder() {
     setData(prev => ({ ...prev, [key]: val }));
   }, []);
 
-  const setArr = useCallback(<K extends keyof ResumeData>(key: K, idx: number, val: Partial<ResumeData[K] extends (infer U)[] ? U : never>) => {
-    setData(prev => {
-      const arr = [...(prev[key] as any[])];
-      arr[idx] = { ...arr[idx], ...val };
-      return { ...prev, [key]: arr };
-    });
-  }, []);
+  const setArr = useCallback(
+    <K extends ArrayKeys>(key: K, idx: number, val: Partial<ResumeData[K][number]>) => {
+      setData(prev => {
+        const arr = [...prev[key]] as ResumeData[K][number][];
+        if (!arr[idx]) return prev;
+        arr[idx] = { ...arr[idx], ...val };
+        return { ...prev, [key]: arr };
+      });
+    },
+    [],
+  );
 
-  const addItem = useCallback(<K extends keyof ResumeData>(key: K, blank: any) => {
-    setData(prev => ({ ...prev, [key]: [...(prev[key] as any[]), blank] }));
-  }, []);
+  const addItem = useCallback(
+    <K extends ArrayKeys>(key: K, blank: ResumeData[K][number]) => {
+      setData(prev => ({ ...prev, [key]: [...prev[key], blank] }));
+    },
+    [],
+  );
 
-  const removeItem = useCallback(<K extends keyof ResumeData>(key: K, idx: number) => {
-    setData(prev => ({ ...prev, [key]: (prev[key] as any[]).filter((_: any, i: number) => i !== idx) }));
+  const removeItem = useCallback(<K extends ArrayKeys>(key: K, idx: number) => {
+    setData(prev => ({
+      ...prev,
+      [key]: (prev[key] as unknown[]).filter((_, i) => i !== idx),
+    }));
   }, []);
 
   // ─── Photo upload ──────────────────────────────────────────────────────────

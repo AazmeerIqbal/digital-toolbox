@@ -71,4 +71,3 @@ export default function SideAds() {
   );
 }
 
-export { MIN_WIDTH_FOR_RAILS };

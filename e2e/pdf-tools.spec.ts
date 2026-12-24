@@ -106,3 +106,31 @@ test.describe("PDF Tools — keyboard and validation", () => {
     ).toBeVisible({ timeout: 15_000 });
   });
 });
+
+test.describe("PDF Tools — extract images", () => {
+  const IMAGE_FIXTURE = path.join(
+    path.dirname(fileURLToPath(import.meta.url)),
+    "fixtures",
+    "with-image.pdf",
+  );
+
+  test("extracts Flate-encoded images, deduplicated across pages", async ({ page }) => {
+    await page.goto("/tools/pdf-tools");
+    await page.getByRole("tab", { name: /extract images/i }).click();
+    await page.setInputFiles('input[type="file"]', IMAGE_FIXTURE);
+    await expect(page.getByText("with-image.pdf")).toBeVisible();
+
+    await page.getByRole("button", { name: /^extract images$/i }).click();
+
+    // The old decoder used DecompressionStream("deflate-raw") against
+    // zlib-framed /FlateDecode data, so this always reported "No images
+    // found" for PNG-sourced PDFs — i.e. most non-photographic PDFs.
+    await expect(
+      page.locator('[role="status"]').filter({ hasText: /extracted 1 image/i }).first(),
+    ).toBeVisible({ timeout: 30_000 });
+
+    // The same logo on both pages must be listed once, not twice.
+    const thumbs = page.locator('img[src^="blob:"]');
+    await expect(thumbs).toHaveCount(1);
+  });
+});

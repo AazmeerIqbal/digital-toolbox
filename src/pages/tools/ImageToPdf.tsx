@@ -38,6 +38,12 @@ import {
 import jsPDF from "jspdf";
 import { useToast } from "@/hooks/use-toast";
 
+// jsPDF 3.x bundles processors for these only; an SVG or HEIC otherwise
+// failed deep inside the library with "getJpegSize could not find the size
+// of the image" instead of saying the format is unsupported.
+const SUPPORTED = ["image/jpeg", "image/png", "image/gif", "image/bmp", "image/webp"];
+const MAX_BYTES = 10 * 1024 * 1024;
+
 export default function ImageToPdf() {
   const seoConfig = getSEOConfig("image-to-pdf");
   const [images, setImages] = useState<File[]>([]);
@@ -46,12 +52,6 @@ export default function ImageToPdf() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
-
-  // jsPDF 3.x bundles processors for these only; an SVG or HEIC otherwise
-  // failed deep inside the library with "getJpegSize could not find the size
-  // of the image" instead of saying the format is unsupported.
-  const SUPPORTED = ["image/jpeg", "image/png", "image/gif", "image/bmp", "image/webp"];
-  const MAX_BYTES = 10 * 1024 * 1024;
 
   const addImages = useCallback(
     (files: File[]) => {

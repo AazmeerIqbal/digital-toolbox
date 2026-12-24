@@ -195,20 +195,50 @@ export default function WordToPdf() {
           img.src = svgDataUrl;
         });
 
-      const pdf = new jsPDF({
-        unit: "pt",
-        format: "a4",
-        orientation: "portrait",
-        compress: true,
-      });
-      const pdfW = pdf.internal.pageSize.getWidth();   // 595.28 pt
-      const pdfH = pdf.internal.pageSize.getHeight();  // 841.89 pt
+      /**
+       * Race the render against a timeout.
+       *
+       * svgToCanvas resolves only on img.onload and rejects only on
+       * img.onerror. A large page with embedded base64 photos can leave the
+       * <img> in a state where NEITHER fires, which left `exporting` true
+       * forever: the download button, the hide-preview button and both
+       * reset buttons are all disabled while exporting, so the only way out
+       * was a page reload, which discarded the document.
+       */
+      const withTimeout = <T,>(promise: Promise<T>, ms: number): Promise<T> =>
+        Promise.race([
+          promise,
+          new Promise<never>((_, reject) =>
+            setTimeout(
+              () => reject(new Error(`Page render timed out after ${ms / 1000}s. The document may contain very large images.`)),
+              ms,
+            ),
+          ),
+        ]);
+
+      // Page size is derived per section rather than assumed to be A4
+      // portrait. docx-preview sizes sections from the document's own
+      // settings, so a US Letter docx (816x1056 CSS px) was being squeezed
+      // into A4 and left a 1-inch blank strip at the foot of every page,
+      // with all content shrunk ~8%. A landscape section was worse: it was
+      // letterboxed into the top half of a portrait sheet at half scale.
+      const CSS_PX_TO_PT = 0.75; // 96dpi -> 72pt per inch
+      let pdf: jsPDF | null = null;
 
       for (let i = 0; i < pages.length; i++) {
         const page = pages[i];
 
         const pageW = page.offsetWidth;
         const pageH = Math.max(page.offsetHeight, page.scrollHeight);
+        const ptW = pageW * CSS_PX_TO_PT;
+        const ptH = pageH * CSS_PX_TO_PT;
+        const orientation = ptW > ptH ? "landscape" : "portrait";
+
+        if (!pdf) {
+          pdf = new jsPDF({ unit: "pt", format: [ptW, ptH], orientation, compress: true });
+        } else {
+          pdf.addPage([ptW, ptH], orientation);
+        }
 
         const svg = await toSvg(page, {
           backgroundColor: "#ffffff",
@@ -226,26 +256,41 @@ export default function WordToPdf() {
           },
         });
 
-        const canvas = await svgToCanvas(svg, pageW, pageH, 2);
+        // Chrome caps a canvas at 16384px per side and ~268MP total; past
+        // that the backing store is silently invalid and toDataURL returns a
+        // blank white image, which shipped as a blank PDF page reported as
+        // success. Clamp the supersampling ratio to stay inside both limits.
+        const MAX_DIM = 16384;
+        const MAX_AREA = 268_000_000;
+        const ratio = Math.max(
+          1,
+          Math.min(
+            2,
+            MAX_DIM / Math.max(pageW, pageH),
+            Math.sqrt(MAX_AREA / Math.max(pageW * pageH, 1)),
+          ),
+        );
 
-        // Fit the page image inside A4, preserving aspect ratio
-        const scale = Math.min(pdfW / canvas.width, pdfH / canvas.height);
-        const imgW = canvas.width * scale;
-        const imgH = canvas.height * scale;
+        const canvas = await withTimeout(svgToCanvas(svg, pageW, pageH, ratio), 30_000);
 
-        if (i > 0) pdf.addPage("a4");
+        // The page box is now exactly the section size, so the image fills
+        // it with no letterboxing and no rescaling of the content.
         pdf.addImage(
           canvas.toDataURL("image/jpeg", 0.95),
           "JPEG",
-          (pdfW - imgW) / 2, // center horizontally
           0,
-          imgW,
-          imgH
+          0,
+          ptW,
+          ptH,
         );
+        // Release the backing store; a long document otherwise holds every
+        // page canvas until the loop ends.
+        canvas.width = canvas.height = 0;
 
         setExportProgress(15 + Math.round(((i + 1) / pages.length) * 85));
       }
 
+      if (!pdf) throw new Error("No pages were rendered from this document.");
       pdf.save(`${doc.name}.pdf`);
       toast({
         title: "PDF downloaded!",
@@ -255,7 +300,10 @@ export default function WordToPdf() {
       console.error(err);
       toast({
         title: "Export failed",
-        description: "Could not generate the PDF. Please try again.",
+        description:
+          err instanceof Error
+            ? err.message
+            : "Could not generate the PDF. Please try again.",
         variant: "destructive",
       });
     } finally {

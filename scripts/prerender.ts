@@ -158,18 +158,27 @@ for (const tool of tools) {
     : "";
 
   // Extract FAQs from structuredData if present
+  interface FaqEntity {
+    name?: string;
+    acceptedAnswer?: { text?: string };
+  }
+  interface SchemaBlock {
+    "@type"?: string;
+    mainEntity?: FaqEntity[];
+  }
+
   let toolFaqHtml = "";
   if (seo?.structuredData && Array.isArray(seo.structuredData)) {
-    const faqBlock = seo.structuredData.find(
-      (b: any) => b["@type"] === "FAQPage" && Array.isArray(b.mainEntity)
-    ) as any;
+    const faqBlock = (seo.structuredData as SchemaBlock[]).find(
+      (b) => b["@type"] === "FAQPage" && Array.isArray(b.mainEntity),
+    );
     if (faqBlock?.mainEntity?.length) {
       toolFaqHtml = `
       <section>
         <h2>Frequently Asked Questions about ${esc(tool.title)}</h2>
         ${faqBlock.mainEntity
           .map(
-            (item: any) => `
+            (item: FaqEntity) => `
         <div class="faq-item">
           <h3>${esc(item.name)}</h3>
           <p>${esc(item.acceptedAnswer?.text || "")}</p>

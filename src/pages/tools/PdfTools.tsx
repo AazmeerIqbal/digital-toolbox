@@ -1,4 +1,4 @@
-﻿import { useState, useRef, useCallback } from "react";
+﻿import { useState, useRef, useCallback, useEffect } from "react";
 import { motion } from "framer-motion";
 import { SEOHead } from "@/components/SEOHead";
 import { getSEOConfig } from "@/lib/seo-config";
@@ -32,8 +32,9 @@ import {
   Trash2,
   Image as ImageIcon,
 } from "lucide-react";
-import { PDFDocument, degrees, PDFName, PDFDict } from "pdf-lib";
+import { PDFDocument, degrees } from "pdf-lib";
 import type { PDFDocumentProxy, TextItem } from "pdfjs-dist/types/src/display/api";
+import { MAX_CANVAS_PIXELS } from "@/lib/tools/image";
 import { describePages, parsePageRange } from "@/lib/tools/page-range";
 import { useToast } from "@/hooks/use-toast";
 import { ToolLayout } from "@/components/ToolLayout";
@@ -56,12 +57,80 @@ async function loadPdfJs() {
   return pdfjs;
 }
 
+/**
+ * Convert a pdf.js image object into a PNG blob.
+ *
+ * pdf.js hands back either an ImageBitmap (newer builds) or raw pixel data
+ * tagged with a `kind`, so both shapes are handled.
+ */
+async function pdfImageToPngBlob(img: unknown): Promise<Blob | null> {
+  if (!img || typeof img !== "object") return null;
+
+  const record = img as {
+    width?: number;
+    height?: number;
+    kind?: number;
+    data?: Uint8ClampedArray | Uint8Array;
+    bitmap?: ImageBitmap;
+  };
+
+  const width = record.width ?? record.bitmap?.width ?? 0;
+  const height = record.height ?? record.bitmap?.height ?? 0;
+  if (width < 1 || height < 1) return null;
+  // Guard against an allocation the browser cannot satisfy.
+  if (width * height > MAX_CANVAS_PIXELS) return null;
+
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
+
+  if (record.bitmap) {
+    ctx.drawImage(record.bitmap, 0, 0);
+  } else if (record.data) {
+    const src = record.data;
+    const out = ctx.createImageData(width, height);
+    // kind: 1 = grayscale 1bpp (already expanded by pdf.js to 1 byte/px),
+    // 2 = RGB 24bpp, 3 = RGBA 32bpp.
+    const kind = record.kind ?? 2;
+    for (let i = 0, p = 0; p < width * height; p++) {
+      if (kind === 3) {
+        out.data[p * 4] = src[i++];
+        out.data[p * 4 + 1] = src[i++];
+        out.data[p * 4 + 2] = src[i++];
+        out.data[p * 4 + 3] = src[i++];
+      } else if (kind === 1) {
+        const v = src[i++];
+        out.data[p * 4] = out.data[p * 4 + 1] = out.data[p * 4 + 2] = v;
+        out.data[p * 4 + 3] = 255;
+      } else {
+        out.data[p * 4] = src[i++];
+        out.data[p * 4 + 1] = src[i++];
+        out.data[p * 4 + 2] = src[i++];
+        out.data[p * 4 + 3] = 255;
+      }
+    }
+    ctx.putImageData(out, 0, 0);
+  } else {
+    return null;
+  }
+
+  const blob = await new Promise<Blob | null>((resolve) =>
+    canvas.toBlob(resolve, "image/png"),
+  );
+  canvas.width = canvas.height = 0;
+  return blob;
+}
+
 interface ExtractedImage {
   dataUrl: string;
   format: string;
   width: number;
   height: number;
   name: string;
+  /** Page the image first appears on; a repeated logo is listed once. */
+  page: number;
 }
 
 const MAX_FILE_SIZE_MB = 50;
@@ -389,6 +458,17 @@ export default function PdfTools() {
 
   // ─── Extract Images (pdf-lib context traversal) ───────────────────────────────
 
+  const extractedRef = useRef(extractedImages);
+  extractedRef.current = extractedImages;
+  useEffect(
+    () => () => {
+      extractedRef.current.forEach((i) => {
+        if (i.dataUrl.startsWith("blob:")) URL.revokeObjectURL(i.dataUrl);
+      });
+    },
+    [],
+  );
+
   const extractImages = useCallback(async () => {
     if (files.length !== 1) {
       toast({ title: "Error", description: "Select exactly one PDF to extract images", variant: "destructive" });
@@ -396,146 +476,113 @@ export default function PdfTools() {
     }
     setProcessing(true);
     setExtractedImages([]);
+
+    let pdfDoc: PDFDocumentProxy | null = null;
     try {
-      const pdfDoc = await PDFDocument.load(await files[0].arrayBuffer());
-      const context = pdfDoc.context;
+      // Decoding embedded PDF images by hand is not viable: the previous
+      // implementation used DecompressionStream("deflate-raw") when
+      // /FlateDecode is zlib (not raw DEFLATE), ignored /DecodeParms
+      // predictors, hardcoded a 3-byte stride so CMYK and Indexed images
+      // came out the wrong colour, and assumed 8 bits per component so
+      // 1-bit scans sheared. pdf.js already handles predictors, every
+      // colour space, bit depth and SMask correctly.
+      const { getDocument, OPS } = await loadPdfJs();
+      const data = await files[0].arrayBuffer();
+      pdfDoc = await getDocument({ data }).promise;
+
       const found: ExtractedImage[] = [];
+      const seen = new Set<string>();
 
-      // Helper: resolve PDFRef to its actual object
-      const resolve = (obj: any): any => {
-        if (!obj) return undefined;
-        // PDFRef has objectNumber + generationNumber
-        if (typeof obj.objectNumber === "number") return context.lookup(obj);
-        return obj;
-      };
+      for (let pageNum = 1; pageNum <= pdfDoc.numPages; pageNum++) {
+        const page = await pdfDoc.getPage(pageNum);
 
-      for (let pageIdx = 0; pageIdx < pdfDoc.getPageCount(); pageIdx++) {
-        const page = pdfDoc.getPage(pageIdx);
-        const pageNode = page.node as any;
+        // Rendering is what makes the worker materialise image objects into
+        // page.objs; getOperatorList alone leaves them unresolved.
+        const viewport = page.getViewport({ scale: 0.1 });
+        const scratch = document.createElement("canvas");
+        scratch.width = Math.max(1, Math.floor(viewport.width));
+        scratch.height = Math.max(1, Math.floor(viewport.height));
+        const scratchCtx = scratch.getContext("2d");
+        if (scratchCtx) {
+          await page.render({ canvasContext: scratchCtx, viewport }).promise.catch(() => {});
+        }
+        scratch.width = scratch.height = 0;
 
-        const resources = resolve(pageNode.get(PDFName.of("Resources")));
-        if (!resources) continue;
+        const ops = await page.getOperatorList();
 
-        const xObjects = resolve((resources as PDFDict).get(PDFName.of("XObject")));
-        if (!xObjects || typeof (xObjects as any).entries !== "function") continue;
+        for (let i = 0; i < ops.fnArray.length; i++) {
+          if (
+            ops.fnArray[i] !== OPS.paintImageXObject &&
+            ops.fnArray[i] !== OPS.paintInlineImageXObject
+          ) {
+            continue;
+          }
 
-        for (const [xName, xRef] of (xObjects as PDFDict).entries()) {
-          const xObj = resolve(xRef) as any;
-          if (!xObj) continue;
+          const arg = ops.argsArray[i]?.[0];
+          const name = typeof arg === "string" ? arg : null;
+          // Dedupe by object name: a logo in a repeating header was
+          // otherwise extracted once per page.
+          if (name && seen.has(name)) continue;
+          if (name) seen.add(name);
 
-          // Image XObjects are streams: they have .dict and .contents
-          const dict: PDFDict | undefined = xObj.dict;
-          const contents: Uint8Array | undefined = xObj.contents;
-          if (!dict || !contents || contents.length === 0) continue;
+          try {
+            // page.objs.get() only calls back once the worker has produced
+            // the image, which for some objects never happens unless the
+            // page is actually rendered. Without a bound this hangs the
+            // whole operation with the button stuck on "Processing...".
+            const img: unknown = name
+              ? await Promise.race([
+                  new Promise<unknown>((res) => {
+                    try {
+                      page.objs.get(name, res);
+                    } catch {
+                      res(null);
+                    }
+                  }),
+                  new Promise<null>((res) => setTimeout(() => res(null), 3000)),
+                ])
+              : arg;
+            const blob = await pdfImageToPngBlob(img);
+            if (!blob) continue;
 
-          const subtype = resolve(dict.get(PDFName.of("Subtype"))) as any;
-          if (!subtype || typeof subtype.asString !== "function") continue;
-          if (subtype.asString() !== "/Image") continue;
-
-          // Dimensions
-          const wObj = resolve(dict.get(PDFName.of("Width"))) as any;
-          const hObj = resolve(dict.get(PDFName.of("Height"))) as any;
-          const width: number = wObj?.asNumber?.() ?? wObj?.numberValue ?? 0;
-          const height: number = hObj?.asNumber?.() ?? hObj?.numberValue ?? 0;
-
-          // Filter → format
-          const filterObj = resolve(dict.get(PDFName.of("Filter"))) as any;
-          const filterName: string = filterObj?.asString?.() ?? "";
-
-          let format = "png";
-          let mimeType = "image/png";
-
-          if (filterName === "/DCTDecode") {
-            // Raw JPEG bytes — downloadable directly
-            format = "jpg";
-            mimeType = "image/jpeg";
-            const blob = new Blob([contents], { type: mimeType });
-            const dataUrl = URL.createObjectURL(blob);
-            const imgName = `image-p${pageIdx + 1}-${xName.toString().replace("/", "")}.jpg`;
-            found.push({ dataUrl, format, width, height, name: imgName });
-          } else if (filterName === "/JPXDecode") {
-            // JPEG 2000 — download raw bytes (browser will handle it in some cases)
-            format = "jp2";
-            mimeType = "image/jp2";
-            const blob = new Blob([contents], { type: mimeType });
-            const dataUrl = URL.createObjectURL(blob);
-            found.push({ dataUrl, format, width, height, name: `image-p${pageIdx + 1}-${xName.toString().replace("/", "")}.jp2` });
-          } else if (filterName === "/FlateDecode" || filterName === "") {
-            // Raw (possibly deflate-compressed) pixel data — render via canvas
-            try {
-              const bpcObj = resolve(dict.get(PDFName.of("BitsPerComponent"))) as any;
-              const bitsPerComponent: number = bpcObj?.asNumber?.() ?? bpcObj?.numberValue ?? 8;
-              const csObj = resolve(dict.get(PDFName.of("ColorSpace"))) as any;
-              const csName: string = csObj?.asString?.() ?? csObj?.[0]?.asString?.() ?? "/DeviceRGB";
-              const channels = csName.includes("Gray") ? 1 : 4;
-
-              // Decompress if FlateDecode using DecompressionStream
-              let pixelData: Uint8Array;
-              if (filterName === "/FlateDecode") {
-                const ds = new DecompressionStream("deflate-raw");
-                const writer = ds.writable.getWriter();
-                const reader = ds.readable.getReader();
-                writer.write(contents);
-                writer.close();
-                const chunks: Uint8Array[] = [];
-                let done = false;
-                while (!done) {
-                  const { value, done: d } = await reader.read();
-                  if (value) chunks.push(value);
-                  done = d;
-                }
-                const total = chunks.reduce((sum, c) => sum + c.length, 0);
-                pixelData = new Uint8Array(total);
-                let offset = 0;
-                for (const chunk of chunks) {
-                  pixelData.set(chunk, offset);
-                  offset += chunk.length;
-                }
-              } else {
-                pixelData = contents;
-              }
-
-              const canvas = document.createElement("canvas");
-              canvas.width = width;
-              canvas.height = height;
-              const ctx = canvas.getContext("2d");
-              if (!ctx || width === 0 || height === 0) continue;
-
-              const imageData = ctx.createImageData(width, height);
-              for (let px = 0; px < width * height; px++) {
-                if (channels === 1) {
-                  const v = pixelData[px * (bitsPerComponent / 8)] ?? 0;
-                  imageData.data[px * 4] = v;
-                  imageData.data[px * 4 + 1] = v;
-                  imageData.data[px * 4 + 2] = v;
-                  imageData.data[px * 4 + 3] = 255;
-                } else {
-                  imageData.data[px * 4] = pixelData[px * 3] ?? 0;
-                  imageData.data[px * 4 + 1] = pixelData[px * 3 + 1] ?? 0;
-                  imageData.data[px * 4 + 2] = pixelData[px * 3 + 2] ?? 0;
-                  imageData.data[px * 4 + 3] = 255;
-                }
-              }
-              ctx.putImageData(imageData, 0, 0);
-              const dataUrl = canvas.toDataURL("image/png");
-              found.push({ dataUrl, format: "png", width, height, name: `image-p${pageIdx + 1}-${xName.toString().replace("/", "")}.png` });
-            } catch {
-              // Skip images we can't decompress
-            }
+            found.push({
+              dataUrl: URL.createObjectURL(blob),
+              format: "PNG",
+              width: (img as { width?: number }).width ?? 0,
+              height: (img as { height?: number }).height ?? 0,
+              name: name ?? `inline-${pageNum}-${i}`,
+              page: pageNum,
+            });
+          } catch {
+            // One undecodable image must not abort the whole document.
           }
         }
       }
 
-      if (found.length > 0) {
-        setExtractedImages(found);
-        toast({ title: "Done", description: `Found ${found.length} image(s). Click each to download.` });
-      } else {
-        toast({ title: "No images found", description: "This PDF contains no embedded raster images (or they use an unsupported format)." });
-      }
+      setExtractedImages(found);
+      toast(
+        found.length
+          ? { title: "Done", description: `Extracted ${found.length} image${found.length === 1 ? "" : "s"}` }
+          : {
+              title: "No images found",
+              description: "This PDF contains no embedded raster images — its graphics may be vector art or text.",
+            },
+      );
     } catch (err) {
       console.error(err);
-      toast({ title: "Error", description: "Failed to extract images", variant: "destructive" });
+      const name = err && typeof err === "object" && "name" in err ? String(err.name) : "";
+      toast({
+        title: "Could not extract images",
+        description:
+          name === "PasswordException"
+            ? "This PDF is password-protected."
+            : err instanceof Error
+              ? err.message
+              : "Failed to extract images",
+        variant: "destructive",
+      });
     } finally {
+      await pdfDoc?.destroy().catch(() => {});
       setProcessing(false);
     }
   }, [files, toast]);
@@ -584,7 +631,6 @@ export default function PdfTools() {
 
             {/* Tool selector */}
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-8" role="tablist" aria-label="PDF operation">
-              {/* eslint-disable-next-line jsx-a11y/role-supports-aria-props */}
               {tools.map((tool) => {
                 const Icon = tool.icon;
                 return (
