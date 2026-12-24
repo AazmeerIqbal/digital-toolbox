@@ -72,3 +72,37 @@ test.describe("PDF Tools — extract text", () => {
     await expect(page.getByRole("button", { name: /^extract text$/i })).toBeEnabled();
   });
 });
+
+test.describe("PDF Tools — keyboard and validation", () => {
+  test("the tool selector is operable by keyboard", async ({ page }) => {
+    await page.goto("/tools/pdf-tools");
+
+    const tablist = page.getByRole("tablist");
+    await expect(tablist).toBeVisible();
+
+    // Previously six divs with onClick: no role, no tabIndex, no key
+    // handler — a keyboard user could never leave the default tool.
+    const merge = page.getByRole("tab", { name: /merge/i });
+    await merge.focus();
+    await expect(merge).toHaveAttribute("aria-selected", "true");
+
+    await page.keyboard.press("ArrowRight");
+    await expect(page.getByRole("tab", { selected: true })).not.toHaveText(/^Merge/i);
+  });
+
+  test("reports page-range fragments it cannot use", async ({ page }) => {
+    await page.goto("/tools/pdf-tools");
+    await page.getByRole("tab", { name: /split/i }).click();
+
+    await page.setInputFiles('input[type="file"]', FIXTURE);
+    await expect(page.getByText("sample.pdf")).toBeVisible();
+
+    // The fixture has 2 pages; 9-12 cannot be satisfied.
+    await page.getByPlaceholder(/1-3/).fill("1, 9-12");
+    await page.getByRole("button", { name: /^split pdf$/i }).click();
+
+    await expect(
+      page.locator('[role="status"]').filter({ hasText: /could not be used/i }).first(),
+    ).toBeVisible({ timeout: 15_000 });
+  });
+});

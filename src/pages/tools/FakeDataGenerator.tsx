@@ -7,6 +7,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Database, User, Mail, Phone, MapPin, FileText, Copy, Download } from "lucide-react";
 import { faker } from "@faker-js/faker";
+import { toCsv } from "@/lib/tools/csv";
+import { copyText, downloadText } from "@/lib/browser";
 import { useToast } from "@/hooks/use-toast";
 import { ToolLayout } from "@/components/ToolLayout";
 import { SEOHead } from "@/components/SEOHead";
@@ -20,6 +22,7 @@ export default function FakeDataGenerator() {
   const seoConfig = getSEOConfig("fake-data-generator");
   const [dataType, setDataType] = useState<DataType>('person');
   const [count, setCount] = useState(5);
+  const [seed, setSeed] = useState("");
   const [generatedData, setGeneratedData] = useState<string>('');
   const { toast } = useToast();
 
@@ -58,7 +61,10 @@ export default function FakeDataGenerator() {
         city: faker.location.city(),
         state: faker.location.state(),
         zipCode: faker.location.zipCode(),
-        country: faker.location.country(),
+        // The default faker locale is en (US), so street/state/zip are
+        // US-shaped; drawing a random world country produced records like
+        // "state: Nebraska, country: Chad".
+        country: "United States",
         coordinates: {
           latitude: faker.location.latitude(),
           longitude: faker.location.longitude()
@@ -97,7 +103,9 @@ export default function FakeDataGenerator() {
         id: faker.string.uuid(),
         name: faker.commerce.productName(),
         description: faker.commerce.productDescription(),
-        price: faker.commerce.price(),
+        // price() returns a string in faker v9; emit a real number
+        // so the schema is consistent with weight below.
+        price: Number(faker.commerce.price()),
         category: faker.commerce.department(),
         inStock: faker.datatype.boolean(),
         createdAt: faker.date.recent().toISOString(),
@@ -112,6 +120,15 @@ export default function FakeDataGenerator() {
   };
 
   const generateData = () => {
+    // Without a seed the output is irreproducible, which defeats the stated
+    // use case of database seeding and test fixtures — close the tab and the
+    // dataset is gone for good.
+    const usedSeed = seed.trim() === "" ? Math.floor(Math.random() * 1e9) : Number(seed);
+    if (Number.isFinite(usedSeed)) {
+      faker.seed(usedSeed);
+      setSeed(String(usedSeed));
+    }
+
     let data = '';
     
     switch (dataType) {
@@ -136,19 +153,44 @@ export default function FakeDataGenerator() {
     toast({ title: "Success", description: "Data generated successfully!" });
   };
 
-  const copyToClipboard = () => {
-    navigator.clipboard.writeText(generatedData);
-    toast({ title: "Copied", description: "Data copied to clipboard!" });
+  const copyToClipboard = async () => {
+    const result = await copyText(generatedData);
+    toast(
+      result.ok
+        ? { title: "Copied", description: "Data copied to clipboard!" }
+        : {
+            variant: "destructive",
+            title: "Copy failed",
+            description: "Select the text and press Ctrl+C instead.",
+          },
+    );
   };
 
   const downloadData = () => {
-    const blob = new Blob([generatedData], { type: 'text/plain' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `fake-data-${dataType}-${Date.now()}.${dataType === 'lorem' ? 'txt' : 'json'}`;
-    a.click();
-    URL.revokeObjectURL(url);
+    const isText = dataType === "lorem";
+    // The blob was always text/plain while the filename said .json.
+    downloadText(
+      generatedData,
+      `fake-data-${dataType}-${Date.now()}.${isText ? "txt" : "json"}`,
+      isText ? "text/plain" : "application/json",
+    );
+  };
+
+  const downloadCsv = () => {
+    try {
+      const rows = JSON.parse(generatedData) as Record<string, unknown>[];
+      downloadText(
+        toCsv(rows),
+        `fake-data-${dataType}-${Date.now()}.csv`,
+        "text/csv;charset=utf-8",
+      );
+    } catch {
+      toast({
+        variant: "destructive",
+        title: "CSV unavailable",
+        description: "Only the structured data types can be exported as CSV.",
+      });
+    }
   };
 
   const dataTypes = [
@@ -189,9 +231,11 @@ export default function FakeDataGenerator() {
               <CardContent className="space-y-6">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <label className="text-sm font-medium mb-2 block">Data Type</label>
+                    <label htmlFor="data-type" className="text-sm font-medium mb-2 block">
+                      Data Type
+                    </label>
                     <Select value={dataType} onValueChange={(value) => setDataType(value as DataType)}>
-                      <SelectTrigger>
+                      <SelectTrigger id="data-type">
                         <SelectValue placeholder="Select data type" />
                       </SelectTrigger>
                       <SelectContent>
@@ -211,17 +255,37 @@ export default function FakeDataGenerator() {
                   </div>
                   
                   <div>
-                    <label className="text-sm font-medium mb-2 block">
+                    <label htmlFor="item-count" className="text-sm font-medium mb-2 block">
                       {dataType === 'lorem' ? 'Number of Paragraphs' : 'Number of Items'}
                     </label>
                     <Input
+                      id="item-count"
                       type="number"
+                      inputMode="numeric"
                       min="1"
                       max="100"
                       value={count}
                       onChange={(e) => setCount(Math.min(100, Math.max(1, parseInt(e.target.value) || 1)))}
+                      onWheel={(e) => (e.target as HTMLElement).blur()}
                     />
                   </div>
+                </div>
+
+                <div className="mb-4">
+                  <label htmlFor="seed" className="text-sm font-medium mb-2 block">
+                    Seed <span className="text-muted-foreground">(optional)</span>
+                  </label>
+                  <Input
+                    id="seed"
+                    value={seed}
+                    onChange={(e) => setSeed(e.target.value)}
+                    placeholder="Leave blank for a random seed"
+                    inputMode="numeric"
+                  />
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    The same seed always produces the same data, so you can
+                    regenerate or share an exact dataset.
+                  </p>
                 </div>
 
                 <Button onClick={generateData} className="w-full bg-primary text-primary-foreground hover:bg-primary/90">
@@ -242,8 +306,14 @@ export default function FakeDataGenerator() {
                       </Button>
                       <Button size="sm" variant="outline" onClick={downloadData}>
                         <Download className="h-4 w-4 mr-2" />
-                        Download
+                        {dataType === "lorem" ? ".txt" : ".json"}
                       </Button>
+                      {dataType !== "lorem" && (
+                        <Button size="sm" variant="outline" onClick={downloadCsv}>
+                          <Download className="h-4 w-4 mr-2" />
+                          .csv
+                        </Button>
+                      )}
                     </div>
                   </div>
                 </CardHeader>

@@ -34,6 +34,7 @@ import {
 } from "lucide-react";
 import { PDFDocument, degrees, PDFName, PDFDict } from "pdf-lib";
 import type { PDFDocumentProxy, TextItem } from "pdfjs-dist/types/src/display/api";
+import { describePages, parsePageRange } from "@/lib/tools/page-range";
 import { useToast } from "@/hooks/use-toast";
 import { ToolLayout } from "@/components/ToolLayout";
 
@@ -182,38 +183,45 @@ export default function PdfTools() {
       const pdf = await PDFDocument.load(await files[0].arrayBuffer());
       const total = pdf.getPageCount();
 
-      // Parse page range: "1-3,5,7-9" → 0-indexed array
-      let indices: number[];
-      if (splitPageRange.trim()) {
-        indices = [];
-        for (const part of splitPageRange.split(",")) {
-          const p = part.trim();
-          if (p.includes("-")) {
-            const [s, e] = p.split("-").map((n) => parseInt(n.trim()) - 1);
-            for (let i = s; i <= Math.min(e, total - 1); i++) if (i >= 0) indices.push(i);
-          } else {
-            const n = parseInt(p) - 1;
-            if (n >= 0 && n < total) indices.push(n);
-          }
-        }
-        if (!indices.length) {
-          toast({ title: "Error", description: "No valid pages in range", variant: "destructive" });
-          setProcessing(false);
-          return;
-        }
-      } else {
-        indices = pdf.getPageIndices();
+      const { indices, invalid } = parsePageRange(splitPageRange, total);
+
+      if (invalid.length > 0) {
+        // The old parser dropped unreadable fragments silently, so "1-3,9-12"
+        // on a 5-page document produced three files and a success message.
+        toast({
+          title: "Some pages could not be used",
+          description: `This document has ${total} page${total === 1 ? "" : "s"}. Ignored: ${invalid.join(", ")}`,
+          variant: "destructive",
+        });
       }
 
-      // Download each selected page as individual PDF
-      for (const i of indices) {
+      if (indices.length === 0) {
+        toast({
+          title: "Nothing to split",
+          description: `No valid pages in "${splitPageRange}". This document has ${total} page${total === 1 ? "" : "s"}.`,
+          variant: "destructive",
+        });
+        setProcessing(false);
+        return;
+      }
+
+      const base = files[0].name.replace(/\.pdf$/i, "");
+      for (const [n, i] of indices.entries()) {
         const newPdf = await PDFDocument.create();
         const [page] = await newPdf.copyPages(pdf, [i]);
         newPdf.addPage(page);
-        downloadBlob(await newPdf.save(), `page-${i + 1}.pdf`);
+        // Name from the source file so splitting two documents in one
+        // session does not overwrite page-1.pdf.
+        downloadBlob(await newPdf.save(), `${base}-page-${i + 1}.pdf`);
+        // Chrome prompts and then drops the rest of a rapid burst; Safari
+        // keeps only the first. Space them out.
+        if (n < indices.length - 1) await new Promise((r) => setTimeout(r, 250));
       }
 
-      toast({ title: "Done", description: `Split into ${indices.length} PDF file(s)` });
+      toast({
+        title: "Done",
+        description: `Split pages ${describePages(indices)} into ${indices.length} file${indices.length === 1 ? "" : "s"}`,
+      });
     } catch (err) {
       console.error(err);
       toast({ title: "Error", description: "Failed to split PDF", variant: "destructive" });
@@ -575,18 +583,44 @@ export default function PdfTools() {
             </div>
 
             {/* Tool selector */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-8">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-8" role="tablist" aria-label="PDF operation">
+              {/* eslint-disable-next-line jsx-a11y/role-supports-aria-props */}
               {tools.map((tool) => {
                 const Icon = tool.icon;
                 return (
                   <Card
                     key={tool.id}
+                    role="tab"
+                    tabIndex={activeTab === tool.id ? 0 : -1}
+                    aria-selected={activeTab === tool.id}
                     onClick={() => setActiveTab(tool.id)}
-                    className={`cursor-pointer transition-all duration-200 hover:shadow-md ${activeTab === tool.id ? "ring-2 ring-primary bg-primary/5" : ""}`}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        setActiveTab(tool.id);
+                        return;
+                      }
+                      // Roving focus with the arrow keys, as a tab list
+                      // is expected to behave.
+                      if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+                        e.preventDefault();
+                        const i = tools.findIndex((t) => t.id === activeTab);
+                        const next =
+                          (i + (e.key === "ArrowRight" ? 1 : -1) + tools.length) % tools.length;
+                        setActiveTab(tools[next].id);
+                        const el = e.currentTarget.parentElement?.children[next];
+                        (el as HTMLElement | undefined)?.focus();
+                      }
+                    }}
+                    className={`cursor-pointer transition-all duration-200 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${activeTab === tool.id ? "ring-2 ring-primary bg-primary/5" : ""}`}
                   >
                     <CardHeader className="p-3 text-center">
                       <Icon className={`h-6 w-6 mx-auto mb-1 ${activeTab === tool.id ? "text-primary" : "text-muted-foreground"}`} />
-                      <CardTitle className="text-xs font-medium">{tool.title}</CardTitle>
+                      <CardTitle className="text-xs font-medium">
+                        {tool.title}
+                        {/* State was signalled by ring colour alone. */}
+                        {activeTab === tool.id && <span className="sr-only"> (selected)</span>}
+                      </CardTitle>
                     </CardHeader>
                   </Card>
                 );
@@ -657,8 +691,17 @@ export default function PdfTools() {
                   onDragLeave={handleDrag}
                   onDragOver={handleDrag}
                   onDrop={handleDrop}
+                  role="button"
+                  tabIndex={0}
+                  aria-label="Choose PDF files"
                   onClick={() => fileInputRef.current?.click()}
-                  className={`border-2 border-dashed rounded-lg p-10 text-center cursor-pointer transition-colors mb-6 ${dragActive ? "border-primary bg-primary/5" : "border-border hover:border-primary/50"}`}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      fileInputRef.current?.click();
+                    }
+                  }}
+                  className={`border-2 border-dashed rounded-lg p-10 text-center cursor-pointer transition-colors mb-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${dragActive ? "border-primary bg-primary/5" : "border-border hover:border-primary/50"}`}
                 >
                   <Upload className="h-10 w-10 text-muted-foreground mx-auto mb-3" />
                   <p className="text-sm font-medium text-foreground mb-1">Click to choose or drag & drop PDF files here</p>
