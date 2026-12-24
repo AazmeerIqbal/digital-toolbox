@@ -373,7 +373,11 @@ export default function ImageToPdf() {
                           size="sm"
                           variant="destructive"
                           onClick={() => removeImage(index)}
-                          className="absolute top-1 right-1 h-6 w-6 p-0 opacity-0 group-hover:opacity-100 transition-opacity"
+                          aria-label={`Remove ${image.name}`}
+                          // Always visible on coarse pointers: there is no
+                          // hover state on a phone, so the control was
+                          // invisible but still clickable.
+                          className="absolute top-1 right-1 h-9 w-9 p-0 opacity-100 transition-opacity md:h-6 md:w-6 md:opacity-0 md:group-hover:opacity-100"
                         >
                           <Trash2 className="h-3 w-3" />
                         </Button>

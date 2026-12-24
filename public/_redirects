@@ -2,5 +2,10 @@
 /ads.txt        /ads.txt        200!
 /robots.txt     /robots.txt     200!
 /sitemap.xml    /sitemap.xml    200!
-/*              /index.html     200
 
+# Every application route is prerendered to a static file, and static files
+# win over redirect rules — so this is reached only by paths that do not
+# exist. It previously served the prerendered HOMEPAGE with a 200, which told
+# crawlers that every typo'd or stale URL was indexable content duplicating
+# the homepage. The build fails if a route is ever missing its static file.
+/*              /404.html       404

@@ -5,7 +5,7 @@
  *
  * Runs after `vite build` — see the "build" script in package.json.
  */
-import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { marked } from "marked";
@@ -18,6 +18,7 @@ import { seoConfigs, siteConfig } from "../src/lib/seo-config";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DIST = join(__dirname, "..", "dist");
+const ROOT = join(__dirname, "..");
 
 const template = readFileSync(join(DIST, "index.html"), "utf-8");
 
@@ -544,4 +545,47 @@ for (const route of routes) {
   count++;
 }
 
-console.log(`✓ Prerendered ${count} routes into dist/`);
+// A dedicated 404 document. The SPA fallback rewrites every unknown URL to
+// index.html with a 200, and index.html is the prerendered HOMEPAGE — so a
+// crawler that does not run JS saw full homepage content, with the homepage
+// canonical, for every typo'd or stale URL. That is a soft-404 farm.
+const notFoundHtml = template
+  .replace(/<title>[\s\S]*?<\/title>/, "<title>Page not found — Toolzaply</title>")
+  .replace(
+    /<meta\s+name="robots"[\s\S]*?\/>/,
+    '<meta name="robots" content="noindex, follow" />',
+  )
+  .replace(
+    /<div id="root">[\s\S]*?<\/div>/,
+    `<div id="root"><main><h1>Page not found</h1><p>That page does not exist. <a href="/">Browse all tools</a>.</p></main></div>`,
+  );
+writeFileSync(join(DIST, "404.html"), notFoundHtml, "utf-8");
+
+// Guard: the _redirects fallback now returns a real 404 for anything with
+// no static file, which is only safe while every route in App.tsx has one.
+const appSource = readFileSync(join(ROOT, "src/App.tsx"), "utf-8");
+const appRoutes = [...appSource.matchAll(/path="([^"]+)"/g)]
+  .map((m) => m[1])
+  .filter((p) => p !== "*" && !p.includes(":"));
+
+const unprerendered = appRoutes.filter((route) => {
+  const rel = route.replace(/^\//, "");
+  if (rel === "") return !existsSync(join(DIST, "index.html"));
+  return (
+    !existsSync(join(DIST, `${rel}.html`)) &&
+    !existsSync(join(DIST, rel, "index.html"))
+  );
+});
+
+if (unprerendered.length > 0) {
+  console.error(
+    `\n✗ These routes exist in App.tsx but were not prerendered:\n` +
+      unprerendered.map((r) => `    ${r}`).join("\n") +
+      `\n\n  They would return a 404 in production. Add them to the prerender\n` +
+      `  route list, or revert the catch-all in public/_redirects.\n`,
+  );
+  process.exit(1);
+}
+
+console.log(`✓ Prerendered ${count} routes into dist/ (plus 404.html)`);
+console.log(`✓ All ${appRoutes.length} app routes have a static file`);

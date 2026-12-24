@@ -21,6 +21,9 @@ const NotFound = () => {
           name="description"
           content="The page you're looking for doesn't exist."
         />
+        {/* Every unknown URL is rewritten to index.html with a 200, so
+            without this a crawler sees an indexable page for any typo. */}
+        <meta name="robots" content="noindex, follow" />
       </Helmet>
 
       <div className="min-h-screen bg-gradient-subtle">

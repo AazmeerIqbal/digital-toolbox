@@ -32,6 +32,7 @@ export default function MarkdownEditor() {
   // document; React renders the editor first and the preview when idle.
   const deferredMarkdown = useDeferredValue(markdown);
   const loaded = useRef(false);
+  const [mobilePane, setMobilePane] = useState<"editor" | "preview">("editor");
 
   useEffect(() => {
     const stored = safeStorage.get(STORAGE_KEY);
@@ -95,9 +96,25 @@ export default function MarkdownEditor() {
               </p>
             </div>
 
+            {/* Below lg the two 600px panes stacked, so the preview began
+                ~700px under the editor and you could never see source and
+                rendering together — the whole point of the tool. */}
+            <div className="mb-4 lg:hidden">
+              <Tabs value={mobilePane} onValueChange={(v) => setMobilePane(v as "editor" | "preview")}>
+                <TabsList className="grid w-full grid-cols-2">
+                  <TabsTrigger value="editor">Editor</TabsTrigger>
+                  <TabsTrigger value="preview">Preview</TabsTrigger>
+                </TabsList>
+              </Tabs>
+            </div>
+
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               {/* Editor */}
-              <Card className="h-[600px] flex flex-col">
+              <Card
+                className={`h-[600px] flex-col lg:flex ${
+                  mobilePane === "editor" ? "flex" : "hidden"
+                }`}
+              >
                 <CardHeader className="pb-3">
                   <CardTitle className="flex items-center gap-2">
                     <Edit3 className="h-5 w-5" />
@@ -153,7 +170,11 @@ Write your markdown here...
               </Card>
 
               {/* Preview */}
-              <Card className="h-[600px] flex flex-col">
+              <Card
+                className={`h-[600px] flex-col lg:flex ${
+                  mobilePane === "preview" ? "flex" : "hidden"
+                }`}
+              >
                 <CardHeader className="pb-3">
                   <CardTitle className="flex items-center gap-2">
                     <Eye className="h-5 w-5" />

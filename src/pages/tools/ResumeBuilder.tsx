@@ -741,7 +741,11 @@ export default function ResumeBuilder() {
       const pdfH = pdf.internal.pageSize.getHeight();
       // Pixels of source canvas that correspond to one full A4 page
       const pageHpx = (pdfH / pdfW) * canvas.width;
-      const pageCount = Math.max(1, Math.ceil(canvas.height / pageHpx - 0.02)); // ignore tiny overflow → no blank trailing page
+      // An ABSOLUTE epsilon, not a proportional one. `- 0.02` was 2% of a
+      // page (~22 CSS px at A4), so content that overflowed by a single
+      // wrapped line was silently truncated and page 2 never emitted.
+      const EPSILON_PX = 4;
+      const pageCount = Math.max(1, Math.ceil((canvas.height - EPSILON_PX) / pageHpx));
 
       for (let p = 0; p < pageCount; p++) {
         const sliceCanvas = document.createElement("canvas");
