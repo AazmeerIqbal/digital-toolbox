@@ -1,4 +1,10 @@
-﻿import { useState } from "react";
+import { useState, useMemo, useDeferredValue } from "react";
+import {
+  charCount, charCountNoSpaces, lineCount, removeExtraSpaces, toAlternatingCase,
+  toCamelCase, toConstantCase, toDotCase, toKebabCase, toLower, toPascalCase,
+  toSentenceCase, toSnakeCase, toTitleCase, toTrainCase, toUpper, wordCount,
+} from "@/lib/tools/text-case";
+import { copyText } from "@/lib/browser";
 import { motion } from "framer-motion";
 import {
   Card,
@@ -22,71 +28,50 @@ export default function TextConverter() {
   const [inputText, setInputText] = useState("");
   const { toast } = useToast();
 
-  const transformations = [
-    { name: "UPPERCASE", fn: (text: string) => text.toUpperCase() },
-    { name: "lowercase", fn: (text: string) => text.toLowerCase() },
-    {
-      name: "Title Case",
-      fn: (text: string) =>
-        text.replace(
-          /\w\S*/g,
-          (txt) => txt.charAt(0).toUpperCase() + txt.slice(1).toLowerCase()
-        ),
-    },
-    {
-      name: "camelCase",
-      fn: (text: string) =>
-        text
-          .trim()
-          .split(/[\s\-_]+/)
-          .filter(Boolean)
-          .map((word, index) => {
-            const lower = word.toLowerCase();
-            return index === 0 ? lower : lower.charAt(0).toUpperCase() + lower.slice(1);
-          })
-          .join(""),
-    },
-    {
-      name: "snake_case",
-      fn: (text: string) =>
-        text.trim().toLowerCase().replace(/[\s\-]+/g, "_").replace(/[^a-z0-9_]/g, ""),
-    },
-    {
-      name: "kebab-case",
-      fn: (text: string) =>
-        text.trim().toLowerCase().replace(/[\s_]+/g, "-").replace(/[^a-z0-9-]/g, ""),
-    },
-    {
-      name: "Sentence case",
-      fn: (text: string) =>
-        text
-          .toLowerCase()
-          .replace(/(^\s*\w|[.!?]\s+\w)/g, (c) => c.toUpperCase()),
-    },
-    {
-      name: "aLtErNaTiNg CaSe",
-      fn: (text: string) =>
-        text
-          .split("")
-          .map((char, i) =>
-            i % 2 === 0 ? char.toLowerCase() : char.toUpperCase()
-          )
-          .join(""),
-    },
-  ];
+  // Live transforms recompute for every format on each keystroke; deferring
+  // lets the textarea paint first instead of blocking on a 1MB paste.
+  const deferredText = useDeferredValue(inputText);
 
-  const copyToClipboard = (text: string, type: string) => {
-    navigator.clipboard.writeText(text);
-    toast({
-      title: "Copied!",
-      description: `${type} text copied to clipboard`,
-    });
+  const transformations = useMemo(
+    () => [
+      { name: "UPPERCASE", fn: toUpper },
+      { name: "lowercase", fn: toLower },
+      { name: "Title Case", fn: toTitleCase },
+      { name: "Sentence case", fn: toSentenceCase },
+      { name: "camelCase", fn: toCamelCase },
+      { name: "PascalCase", fn: toPascalCase },
+      { name: "snake_case", fn: toSnakeCase },
+      { name: "kebab-case", fn: toKebabCase },
+      { name: "CONSTANT_CASE", fn: toConstantCase },
+      { name: "dot.case", fn: toDotCase },
+      { name: "Train-Case", fn: toTrainCase },
+      { name: "aLtErNaTiNg CaSe", fn: toAlternatingCase },
+    ],
+    [],
+  );
+
+  const results = useMemo(
+    () => transformations.map((t) => ({ name: t.name, value: t.fn(deferredText) })),
+    [transformations, deferredText],
+  );
+
+  const copyToClipboard = async (text: string, type: string) => {
+    // The write was never awaited and never caught, so a rejected copy still
+    // showed "Copied!" and the user pasted stale clipboard content.
+    const result = await copyText(text);
+    if (result.ok) {
+      toast({ title: "Copied!", description: `${type} text copied to clipboard` });
+    } else {
+      toast({
+        variant: "destructive",
+        title: "Copy failed",
+        description: "Select the text and press Ctrl+C instead.",
+      });
+    }
   };
 
-  const getWordCount = (text: string) =>
-    text.trim() ? text.trim().split(/\s+/).length : 0;
-  const getCharCount = (text: string) => text.length;
-  const removeExtraSpaces = (text: string) => text.replace(/\s+/g, " ").trim();
+  const getWordCount = wordCount;
+  const getCharCount = charCount;
 
   return (
     <>
@@ -124,16 +109,18 @@ export default function TextConverter() {
                   placeholder="Enter your text here..."
                   value={inputText}
                   onChange={(e) => setInputText(e.target.value)}
+                  aria-label="Text to convert"
                   className="min-h-[120px] mb-4"
                 />
 
-                <div className="flex flex-wrap gap-4 text-sm text-muted-foreground mb-4">
+                <div
+                  aria-live="polite"
+                  className="flex flex-wrap gap-4 text-sm text-muted-foreground mb-4"
+                >
                   <span>Words: {getWordCount(inputText)}</span>
                   <span>Characters: {getCharCount(inputText)}</span>
-                  <span>
-                    Characters (no spaces):{" "}
-                    {getCharCount(inputText.replace(/\s/g, ""))}
-                  </span>
+                  <span>Characters (no spaces): {charCountNoSpaces(inputText)}</span>
+                  <span>Lines: {lineCount(inputText)}</span>
                 </div>
 
                 <div className="flex gap-2">
@@ -158,12 +145,12 @@ export default function TextConverter() {
 
             {inputText && (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {transformations.map((transform, index) => (
+                {results.map((transform, index) => (
                   <motion.div
                     key={transform.name}
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: index * 0.1 }}
+                    transition={{ delay: Math.min(index * 0.04, 0.3) }}
                   >
                     <Card>
                       <CardHeader className="pb-3">
@@ -172,18 +159,14 @@ export default function TextConverter() {
                         </CardTitle>
                       </CardHeader>
                       <CardContent>
-                        <div className="bg-muted p-3 rounded-lg mb-3 min-h-[60px] font-mono text-sm">
-                          {transform.fn(inputText)}
+                        <div className="bg-muted p-3 rounded-lg mb-3 min-h-[60px] font-mono text-sm whitespace-pre-wrap break-all">
+                          {transform.value}
                         </div>
                         <Button
                           variant="outline"
                           size="sm"
-                          onClick={() =>
-                            copyToClipboard(
-                              transform.fn(inputText),
-                              transform.name
-                            )
-                          }
+                          onClick={() => copyToClipboard(transform.value, transform.name)}
+                          aria-label={`Copy ${transform.name} text`}
                           className="w-full"
                         >
                           <Copy className="w-4 h-4 mr-2" />

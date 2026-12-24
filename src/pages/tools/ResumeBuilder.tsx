@@ -1,4 +1,7 @@
-﻿import { useState, useRef, useCallback } from "react";
+import {
+  useState, useRef, useCallback, useEffect, useMemo, useId,
+  cloneElement, isValidElement, type ReactElement,
+} from "react";
 import { motion } from "framer-motion";
 import { SEOHead } from "@/components/SEOHead";
 import { getSEOConfig } from "@/lib/seo-config";
@@ -13,6 +16,7 @@ import {
   GraduationCap, Wrench, FolderOpen, Award, Globe,
   CheckCircle, Link,
 } from "lucide-react";
+import { safeStorage } from "@/lib/browser";
 import { useToast } from "@/hooks/use-toast";
 import { ToolLayout } from "@/components/ToolLayout";
 import jsPDF from "jspdf";
@@ -115,15 +119,11 @@ function ModernTemplate({ data, color }: { data: ResumeData; color: ThemeColor }
       {/* Sidebar */}
       <div style={sidebar}>
         {/* Photo */}
-        <div style={{ textAlign: "center", marginBottom: 20 }}>
-          {data.photo ? (
-            <img src={data.photo} alt="profile" style={{ width: 90, height: 90, borderRadius: "50%", objectFit: "cover", border: `3px solid ${color.light}` }} />
-          ) : (
-            <div style={{ width: 90, height: 90, borderRadius: "50%", background: "rgba(255,255,255,0.15)", margin: "0 auto", display: "flex", alignItems: "center", justifyContent: "center" }}>
-              <span style={{ fontSize: 36, color: "rgba(255,255,255,0.5)" }}>👤</span>
-            </div>
-          )}
-        </div>
+        {data.photo && (
+          <div style={{ textAlign: "center", marginBottom: 20 }}>
+            <img src={data.photo} alt="" style={{ width: 90, height: 90, borderRadius: "50%", objectFit: "cover", border: `3px solid ${color.light}` }} />
+          </div>
+        )}
 
         {/* Contact */}
         <div style={{ marginBottom: 20 }}>
@@ -570,21 +570,46 @@ function ResumeCanvas({ data, template, color }: { data: ResumeData; template: T
 // ─── Helper: labeled input ────────────────────────────────────────────────────
 
 function Field({ label, children, half = false }: { label: string; children: React.ReactNode; half?: boolean }) {
+  const id = useId();
+  // Associate the label with the control it describes. Cloning is the least
+  // invasive way to do this without rewriting ~30 call sites.
+  const control = isValidElement(children)
+    ? cloneElement(children as ReactElement<{ id?: string }>, { id })
+    : children;
+
   return (
     <div className={half ? "col-span-1" : "col-span-2"}>
-      <label className="text-xs font-medium text-muted-foreground mb-1 block">{label}</label>
-      {children}
+      <label htmlFor={id} className="text-xs font-medium text-muted-foreground mb-1 block">
+        {label}
+      </label>
+      {control}
     </div>
   );
 }
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 
+const STORAGE_KEY = "resume-builder-v1";
+
 export default function ResumeBuilder() {
   const seoConfig = getSEOConfig("resume-builder");
-  const [data, setData] = useState<ResumeData>(EMPTY);
+  // A resume takes half an hour to fill in and nothing was persisted: a
+  // refresh, a crash, or one mis-click on a header link that does a full page
+  // load (Header's "Featured"/"All Tools" are plain anchors) wiped everything.
+  const [data, setData] = useState<ResumeData>(() => {
+    const stored = safeStorage.get(STORAGE_KEY);
+    if (!stored) return EMPTY;
+    try {
+      // Merge over EMPTY so a resume saved by an older version, missing newer
+      // fields, cannot produce undefined holes.
+      return { ...EMPTY, ...(JSON.parse(stored) as Partial<ResumeData>) };
+    } catch {
+      return EMPTY;
+    }
+  });
   const [template, setTemplate] = useState<TemplateId>("modern");
   const [colorIdx, setColorIdx] = useState(0);
+  const [savedAt, setSavedAt] = useState<number | null>(null);
   const [tab, setTab] = useState("personal");
   const [downloading, setDownloading] = useState(false);
   const captureRef = useRef<HTMLDivElement>(null);
@@ -593,6 +618,47 @@ export default function ResumeBuilder() {
   const { toast } = useToast();
 
   const color = COLORS[colorIdx];
+  const hasContent = useMemo(
+    () => JSON.stringify(data) !== JSON.stringify(EMPTY),
+    [data],
+  );
+
+  // Debounced autosave. The photo is a base64 data URL and can approach the
+  // 5MB origin quota on its own, so it is stored separately — a large photo
+  // must not be able to stop the text, which is the part that took the time,
+  // from being saved.
+  useEffect(() => {
+    if (!hasContent) return;
+    const id = setTimeout(() => {
+      const { photo, ...rest } = data;
+      const ok = safeStorage.set(STORAGE_KEY, JSON.stringify(rest));
+      if (photo) safeStorage.set(`${STORAGE_KEY}-photo`, photo);
+      if (ok) setSavedAt(Date.now());
+    }, 500);
+    return () => clearTimeout(id);
+  }, [data, hasContent]);
+
+  // Restore the separately-stored photo once on mount.
+  useEffect(() => {
+    const photo = safeStorage.get(`${STORAGE_KEY}-photo`);
+    if (photo) setData((prev) => (prev.photo ? prev : { ...prev, photo }));
+  }, []);
+
+  // Last line of defence if storage is full or unavailable.
+  useEffect(() => {
+    if (!hasContent) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [hasContent]);
+
+  const clearResume = useCallback(() => {
+    setData(EMPTY);
+    safeStorage.remove(STORAGE_KEY);
+    safeStorage.remove(`${STORAGE_KEY}-photo`);
+    setSavedAt(null);
+    toast({ title: "Resume cleared", description: "All fields have been reset." });
+  }, [toast]);
 
   // ─── Generic updaters ──────────────────────────────────────────────────────
 
@@ -993,6 +1059,25 @@ export default function ResumeBuilder() {
                     <><Download className="h-5 w-5" /> Download PDF</>
                   )}
                 </Button>
+
+                <div className="mt-3 flex items-center justify-between gap-3 text-xs text-muted-foreground">
+                  <span aria-live="polite">
+                    {savedAt
+                      ? "Saved in this browser"
+                      : hasContent
+                        ? "Saving…"
+                        : "Your work is saved automatically as you type"}
+                  </span>
+                  {hasContent && (
+                    <button
+                      type="button"
+                      onClick={clearResume}
+                      className="underline underline-offset-2 hover:text-foreground"
+                    >
+                      Clear resume
+                    </button>
+                  )}
+                </div>
               </div>
 
               {/* ── Right: Live Preview ── */}
