@@ -58,7 +58,6 @@ const App = () => (
           <Sonner />
           <BrowserRouter>
             <RouteChange />
-            <CookieConsent />
             <ErrorBoundary>
               <Suspense fallback={<PageLoader />}>
               <Routes>
@@ -105,6 +104,7 @@ const App = () => (
               </Routes>
               </Suspense>
             </ErrorBoundary>
+            <CookieConsent />
           </BrowserRouter>
         </TooltipProvider>
       </ThemeProvider>
