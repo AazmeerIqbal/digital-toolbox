@@ -1,0 +1,74 @@
+import { test, expect } from "@playwright/test";
+import path from "path";
+import { fileURLToPath } from "url";
+import { isAppError } from "./tools";
+
+// The project is ESM, so __dirname is not defined.
+const FIXTURE = path.join(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "fixtures",
+  "sample.pdf",
+);
+
+/**
+ * Extract Text was broken on every PDF: GlobalWorkerOptions.workerSrc was
+ * pinned to a pdf.js CDN build whose version did not match the installed
+ * pdfjs-dist, and the worker rejects on a version mismatch. The failure
+ * surfaced only as a generic "Failed to extract text" toast.
+ */
+test.describe("PDF Tools — extract text", () => {
+  test("extracts real text from a PDF, preserving line structure", async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (e) => isAppError(e.message) && errors.push(e.message));
+
+    await page.goto("/tools/pdf-tools");
+
+    await page.getByRole("heading", { name: /extract text/i }).click();
+    await page.setInputFiles('input[type="file"]', FIXTURE);
+    await expect(page.getByText("sample.pdf")).toBeVisible();
+
+    await page.getByRole("button", { name: /^extract text$/i }).click();
+
+    const output = page.locator("textarea").first();
+    await expect(output).toHaveValue(/Toolzaply extraction test/, { timeout: 30_000 });
+
+    const text = await output.inputValue();
+
+    // Both pages must be present, in order.
+    expect(text).toContain("--- Page 1 ---");
+    expect(text).toContain("--- Page 2 ---");
+    expect(text).toContain("Only line of page two.");
+    expect(text.indexOf("Page 1")).toBeLessThan(text.indexOf("Page 2"));
+
+    // Line structure must survive. The old code joined every item with a
+    // space and collapsed all whitespace, flattening each page to one line.
+    const page1 = text.slice(text.indexOf("--- Page 1 ---"), text.indexOf("--- Page 2 ---"));
+    expect(page1.trim().split("\n").filter((l) => l.trim()).length).toBeGreaterThan(2);
+
+    expect(errors).toEqual([]);
+  });
+
+  test("reports a specific reason when the file is not a real PDF", async ({ page }) => {
+    await page.goto("/tools/pdf-tools");
+    await page.getByRole("heading", { name: /extract text/i }).click();
+
+    await page.setInputFiles('input[type="file"]', {
+      name: "fake.pdf",
+      mimeType: "application/pdf",
+      buffer: Buffer.from("this is definitely not a pdf"),
+    });
+    await page.getByRole("button", { name: /^extract text$/i }).click();
+
+    // Must not sit in a loading state forever, and must name the real cause
+    // rather than a generic "please try again".
+    const toast = page
+      .locator('[role="status"]')
+      .filter({ hasText: /could not extract text/i })
+      .first();
+    await expect(toast).toBeVisible({ timeout: 30_000 });
+    await expect(toast).toContainText(/not a valid PDF|damaged/i);
+
+    // The button must be usable again, not stuck in a processing state.
+    await expect(page.getByRole("button", { name: /^extract text$/i })).toBeEnabled();
+  });
+});

@@ -1253,6 +1253,16 @@ export const getSEOConfig = (toolId: string): SEOConfig => {
   if (normalized === "imagetopdf") return seoConfigs["image-to-pdf"];
   if (normalized === "pdftools") return seoConfigs["pdf-tools"];
   if (normalized === "qrtools" || normalized === "qr-generator") return seoConfigs["qr-tools"];
+  // Falling back to the homepage config silently ships the homepage canonical
+  // on a tool page, which tells Google the page is a duplicate of "/". Four
+  // tools shipped that way. Make the next typo impossible to miss.
+  if (import.meta.env.DEV) {
+    console.warn(
+      `[seo-config] No entry for "${toolId}" — falling back to the homepage ` +
+        `config, which will emit the wrong canonical URL. Add "${normalized}" ` +
+        `to seoConfigs or add an alias in getSEOConfig.`,
+    );
+  }
   return seoConfigs.home;
 };
 

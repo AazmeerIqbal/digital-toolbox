@@ -33,12 +33,27 @@ import {
   Image as ImageIcon,
 } from "lucide-react";
 import { PDFDocument, degrees, PDFName, PDFDict } from "pdf-lib";
-import { getDocument, GlobalWorkerOptions } from "pdfjs-dist";
+import type { PDFDocumentProxy, TextItem } from "pdfjs-dist/types/src/display/api";
 import { useToast } from "@/hooks/use-toast";
 import { ToolLayout } from "@/components/ToolLayout";
 
-// Set up pdfjs worker using the bundled worker from pdfjs-dist
-GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.worker.min.mjs`;
+/**
+ * Load pdf.js with a worker bundled from the SAME installed version.
+ *
+ * The worker performs a hard equality check against the API version; pinning
+ * a CDN URL to a different release makes every call throw. Bundling also
+ * removes a third-party network dependency from a tool whose whole promise
+ * is that nothing leaves your device. Imported lazily so the ~400KB library
+ * stays out of the route chunk for users who only rotate or merge.
+ */
+async function loadPdfJs() {
+  const pdfjs = await import("pdfjs-dist");
+  if (!pdfjs.GlobalWorkerOptions.workerSrc) {
+    const workerUrl = (await import("pdfjs-dist/build/pdf.worker.min.mjs?url")).default;
+    pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
+  }
+  return pdfjs;
+}
 
 interface ExtractedImage {
   dataUrl: string;
@@ -241,23 +256,37 @@ export default function PdfTools() {
     setProcessing(true);
     try {
       const original = files[0];
-      const pdf = await PDFDocument.load(await original.arrayBuffer(), { ignoreEncryption: true });
+      // ignoreEncryption only suppresses the throw — pdf-lib cannot decrypt,
+      // so the copied streams stay ciphertext and the output will not open.
+      // The old code shipped that silently, reporting a successful compression.
+      const pdf = await PDFDocument.load(await original.arrayBuffer());
+      if (pdf.isEncrypted) {
+        throw new Error(
+          "This PDF is password-protected. Remove the password before compressing.",
+        );
+      }
 
-      // Strip all metadata to reduce size
-      pdf.setTitle("");
-      pdf.setAuthor("");
-      pdf.setSubject("");
-      pdf.setKeywords([]);
-      pdf.setProducer("");
-      pdf.setCreator("");
+      // Save in place rather than copying pages into a fresh document.
+      // copyPages does not carry the catalog, so the old approach destroyed
+      // AcroForm fields, bookmarks and named destinations — a filled-in form
+      // came out with the boxes drawn but no fields and no values. Saving the
+      // loaded document is also what useObjectStreams actually operates on.
+      pdf.setProducer("Toolzaply");
+      pdf.setCreator("Toolzaply");
 
-      const compressed = await PDFDocument.create();
-      const pages = await compressed.copyPages(pdf, pdf.getPageIndices());
-      pages.forEach((p) => compressed.addPage(p));
-
-      const bytes = await compressed.save({ useObjectStreams: true, addDefaultPage: false });
+      const bytes = await pdf.save({ useObjectStreams: true });
       const savedBytes = original.size - bytes.length;
       const pct = ((savedBytes / original.size) * 100).toFixed(1);
+
+      if (bytes.length >= original.size) {
+        // Do not hand back a file that is larger than the one they gave us.
+        toast({
+          title: "Already optimised",
+          description:
+            "This PDF is already as small as structural compression can make it, so the original was kept.",
+        });
+        return;
+      }
 
       downloadBlob(bytes, "compressed.pdf");
 
@@ -268,7 +297,11 @@ export default function PdfTools() {
       }
     } catch (err) {
       console.error(err);
-      toast({ title: "Error", description: "Failed to compress PDF", variant: "destructive" });
+      toast({
+        title: "Could not compress PDF",
+        description: err instanceof Error ? err.message : "Failed to compress PDF",
+        variant: "destructive",
+      });
     } finally {
       setProcessing(false);
     }
@@ -283,19 +316,28 @@ export default function PdfTools() {
     }
     setProcessing(true);
     setExtractedText("");
+    let pdfDoc: PDFDocumentProxy | null = null;
     try {
+      const { getDocument } = await loadPdfJs();
       const arrayBuffer = await files[0].arrayBuffer();
       const loadingTask = getDocument({ data: arrayBuffer });
-      const pdfDoc = await loadingTask.promise;
+      pdfDoc = await loadingTask.promise;
 
       let fullText = "";
       for (let i = 1; i <= pdfDoc.numPages; i++) {
         const page = await pdfDoc.getPage(i);
         const content = await page.getTextContent();
+        // Items carry hasEOL precisely so callers can rebuild lines. Joining
+        // with " " and collapsing all whitespace flattened every document
+        // into one unbroken line per page.
         const pageText = content.items
-          .map((item: any) => item.str ?? "")
-          .join(" ")
-          .replace(/\s+/g, " ")
+          .map((item) => {
+            const t = item as TextItem;
+            return "str" in t ? t.str + (t.hasEOL ? "\n" : "") : "";
+          })
+          .join("")
+          .replace(/[^\S\n]+/g, " ")
+          .replace(/\n{3,}/g, "\n\n")
           .trim();
         if (pageText) fullText += `--- Page ${i} ---\n${pageText}\n\n`;
       }
@@ -309,8 +351,19 @@ export default function PdfTools() {
       }
     } catch (err) {
       console.error(err);
-      toast({ title: "Error", description: "Failed to extract text", variant: "destructive" });
+      const name = err && typeof err === "object" && "name" in err ? String(err.name) : "";
+      const description =
+        name === "PasswordException"
+          ? "This PDF is password-protected. Remove the password and try again."
+          : name === "InvalidPDFException"
+            ? "This file is not a valid PDF, or it is damaged."
+            : err instanceof Error
+              ? err.message
+              : "Failed to extract text";
+      toast({ title: "Could not extract text", description, variant: "destructive" });
     } finally {
+      // Each parsed document otherwise stays resident in the worker.
+      await pdfDoc?.destroy().catch(() => {});
       setProcessing(false);
     }
   }, [files, toast]);

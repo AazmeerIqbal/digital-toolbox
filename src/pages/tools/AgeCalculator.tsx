@@ -30,7 +30,7 @@ interface AgeData {
 }
 
 export default function AgeCalculator() {
-  const seoConfig = getSEOConfig("agecalculator");
+  const seoConfig = getSEOConfig("age-calculator");
   const [birthDate, setBirthDate] = useState('');
   const [ageData, setAgeData] = useState<AgeData | null>(null);
 

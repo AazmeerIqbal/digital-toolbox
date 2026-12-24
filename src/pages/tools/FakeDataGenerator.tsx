@@ -17,7 +17,7 @@ import { ToolGuide } from "@/components/ToolGuide";
 type DataType = 'person' | 'address' | 'contact' | 'lorem' | 'json';
 
 export default function FakeDataGenerator() {
-  const seoConfig = getSEOConfig("fakedatagenerator");
+  const seoConfig = getSEOConfig("fake-data-generator");
   const [dataType, setDataType] = useState<DataType>('person');
   const [count, setCount] = useState(5);
   const [generatedData, setGeneratedData] = useState<string>('');

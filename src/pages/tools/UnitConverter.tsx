@@ -30,7 +30,7 @@ const CATEGORY_ICONS: Record<Category, typeof Ruler> = {
 
 
 export default function UnitConverter() {
-  const seoConfig = getSEOConfig("unitconverter");
+  const seoConfig = getSEOConfig("unit-converter");
   const [category, setCategory] = useState<Category>("length");
   const [fromUnit, setFromUnit] = useState("");
   const [toUnit, setToUnit] = useState("");

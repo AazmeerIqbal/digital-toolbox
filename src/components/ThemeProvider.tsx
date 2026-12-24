@@ -1,4 +1,5 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { safeStorage } from "@/lib/browser";
 
 type Theme = "dark" | "light" | "system";
 
@@ -26,35 +27,52 @@ export function ThemeProvider({
   storageKey = "vite-ui-theme",
   ...props
 }: ThemeProviderProps) {
-  const [theme, setTheme] = useState<Theme>(
-    () => (localStorage.getItem(storageKey) as Theme) || defaultTheme
-  );
+  // Reading localStorage can THROW, not just return null, when site data is
+  // blocked (embedded webviews, Chrome with all cookies blocked, enterprise
+  // policy). This runs in a useState initialiser in the outermost provider,
+  // so an unguarded throw white-screened the app before anything painted.
+  const [theme, setThemeState] = useState<Theme>(() => {
+    const stored = safeStorage.get(storageKey);
+    // Validate rather than cast: a stale or hand-edited value like "sepia"
+    // used to be added to the root element, leaving no theme class at all.
+    return stored === "light" || stored === "dark" || stored === "system"
+      ? stored
+      : defaultTheme;
+  });
 
   useEffect(() => {
     const root = window.document.documentElement;
 
-    root.classList.remove("light", "dark");
+    const apply = (resolved: "light" | "dark") => {
+      root.classList.remove("light", "dark");
+      root.classList.add(resolved);
+    };
 
-    if (theme === "system") {
-      const systemTheme = window.matchMedia("(prefers-color-scheme: dark)")
-        .matches
-        ? "dark"
-        : "light";
-
-      root.classList.add(systemTheme);
+    if (theme !== "system") {
+      apply(theme);
       return;
     }
 
-    root.classList.add(theme);
+    // "system" has to keep tracking the OS, otherwise it means "whatever the
+    // system was when you last chose it" — it would not follow macOS auto
+    // dark at sunset or Windows night mode.
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    const sync = () => apply(mq.matches ? "dark" : "light");
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
   }, [theme]);
 
-  const value = {
-    theme,
-    setTheme: (theme: Theme) => {
-      localStorage.setItem(storageKey, theme);
-      setTheme(theme);
-    },
-  };
+  const value = useMemo(
+    () => ({
+      theme,
+      setTheme: (next: Theme) => {
+        safeStorage.set(storageKey, next);
+        setThemeState(next);
+      },
+    }),
+    [theme, storageKey],
+  );
 
   return (
     <ThemeProviderContext.Provider {...props} value={value}>

@@ -17,7 +17,7 @@ import { ToolExplanation } from "@/components/ToolExplanation";
 import { ToolGuide } from "@/components/ToolGuide";
 
 export default function TimerTools() {
-  const seoConfig = getSEOConfig("timertools");
+  const seoConfig = getSEOConfig("timer-tools");
   const [pomodoroTime, setPomodoroTime] = useState(25 * 60); // 25 minutes
   const [pomodoroRunning, setPomodoroRunning] = useState(false);
   const [stopwatchTime, setStopwatchTime] = useState(0);
