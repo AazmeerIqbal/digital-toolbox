@@ -4,11 +4,13 @@ import { getBlogBySlug } from "@/data/blogs";
 import { SEOHead } from "@/components/SEOHead";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
-import { getSEOConfig } from "@/lib/seo-config";
+import { siteConfig, type SEOConfig } from "@/lib/seo-config";
 import { Calendar, Clock, User, ArrowLeft } from "lucide-react";
 import NotFound from "./NotFound";
 import { motion } from "framer-motion";
 import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
+import { formatBlogDate } from "@/lib/blog-date";
 
 const BlogPost = () => {
   const { slug } = useParams<{ slug: string }>();
@@ -18,7 +20,26 @@ const BlogPost = () => {
     return <NotFound />;
   }
 
-  const seoConfig = getSEOConfig(`blog-${blog.slug}`);
+  // Built from the article itself so title, dates and canonical cannot drift
+  // from what is on the page or in the prerendered HTML.
+  const url = `${siteConfig.url}/blog/${blog.slug}`;
+  const seoConfig: SEOConfig = {
+    title: `${blog.title} | Toolzaply Blog`,
+    description: blog.description,
+    keywords: blog.keywords,
+    canonical: url,
+    structuredData: {
+      "@context": "https://schema.org",
+      "@type": "BlogPosting",
+      headline: blog.title,
+      description: blog.description,
+      datePublished: blog.date,
+      dateModified: blog.updated ?? blog.date,
+      author: { "@type": "Organization", name: blog.author, url: siteConfig.company.url },
+      publisher: { "@type": "Organization", name: "Toolzaply", url: siteConfig.url },
+      mainEntityOfPage: url,
+    },
+  };
 
   return (
     <>
@@ -41,7 +62,10 @@ const BlogPost = () => {
               <div className="flex items-center gap-4 text-sm text-muted-foreground">
                 <div className="flex items-center gap-2">
                   <Calendar className="h-4 w-4" />
-                  <span>{new Date(blog.date).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</span>
+                  <span>
+                    {formatBlogDate(blog.date)}
+                    {blog.updated && ` (updated ${formatBlogDate(blog.updated)})`}
+                  </span>
                 </div>
                 <div className="flex items-center gap-2">
                   <Clock className="h-4 w-4" />
@@ -49,7 +73,9 @@ const BlogPost = () => {
                 </div>
                 <div className="flex items-center gap-2">
                   <User className="h-4 w-4" />
-                  <span>{blog.author}</span>
+                  <Link to="/about" className="hover:text-primary hover:underline">
+                    {blog.author}
+                  </Link>
                 </div>
               </div>
             </div>
@@ -84,7 +110,7 @@ const BlogPost = () => {
               prose-h3:text-2xl prose-h3:mt-6 prose-h3:mb-3
               prose-h4:text-xl prose-h4:mt-4 prose-h4:mb-2"
           >
-            <ReactMarkdown>{blog.content}</ReactMarkdown>
+            <ReactMarkdown remarkPlugins={[remarkGfm]}>{blog.content}</ReactMarkdown>
           </motion.div>
 
           {/* Back to Blogs Link */}

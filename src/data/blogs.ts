@@ -5,7 +5,10 @@
   excerpt: string;
   content: string;
   author: string;
+  /** Real first-publication date (ISO). */
   date: string;
+  /** Date of the last substantive edit, when there has been one. */
+  updated?: string;
   category: string;
   readTime: string;
   image?: string;
@@ -15,1031 +18,351 @@
 
 export const blogs: Blog[] = [
   {
-    id: "1",
-    title: "10 Essential Productivity Tools Every Professional Should Know in 2024",
-    description: "Discover the top 10 free productivity tools that can transform your workflow and boost efficiency in 2024. From PDF converters to time management apps.",
-    excerpt: "In today's fast-paced digital world, productivity tools are essential for professionals. Discover the top 10 free tools that can transform your workflow.",
-    content: `
-# 10 Essential Productivity Tools Every Professional Should Know in 2024
-
-In today's fast-paced digital world, productivity tools have become indispensable for professionals across all industries. Whether you're a freelancer, entrepreneur, or corporate employee, having the right tools at your disposal can significantly enhance your efficiency and output quality.
-
-## Why Productivity Tools Matter
-
-Productivity tools aren't just about saving time—they're about working smarter, not harder. The right tools can help you:
-- Automate repetitive tasks
-- Organize your workflow more effectively
-- Collaborate seamlessly with team members
-- Maintain focus and reduce distractions
-- Track your progress and measure results
-
-## Top 10 Essential Productivity Tools
-
-### 1. PDF Conversion Tools
-PDFs are the universal format for professional documents, but they can be challenging to work with. A reliable PDF converter allows you to:
-- Convert images to PDF for easy sharing
-- Merge multiple PDFs into one document
-- Split large PDFs into smaller files
-- Compress PDFs to reduce file size
-
-**Best Use Cases:** Document preparation, report creation, file organization
-
-### 2. Image Optimization Tools
-High-quality images are crucial for presentations, websites, and marketing materials. Image optimization tools help you:
-- Compress images without losing quality
-- Resize images for different platforms
-- Convert between image formats
-- Maintain fast loading times
-
-**Best Use Cases:** Web development, social media marketing, email campaigns
-
-### 3. Text Conversion Utilities
-Working with text in different formats is a daily necessity. Text conversion tools enable you to:
-- Convert between uppercase, lowercase, and title case
-- Transform text to camelCase or snake_case for coding
-- Format text for different platforms
-- Clean and organize text data
-
-**Best Use Cases:** Content creation, coding, data processing
-
-### 4. Time Management Tools
-Effective time management is the foundation of productivity. Time management tools include:
-- Pomodoro timers for focused work sessions
-- Stopwatches for task tracking
-- Countdown timers for deadlines
-- Productivity analytics
-
-**Best Use Cases:** Project management, deadline tracking, focus improvement
-
-### 5. Unit Converters
-Whether you're working with measurements, currencies, or data units, converters save time and prevent errors:
-- Length, weight, and volume conversions
-- Temperature conversions
-- Area and speed calculations
-- Currency conversions
-
-**Best Use Cases:** Engineering, international business, data analysis
-
-### 6. QR Code Generators
-QR codes have become essential for modern business:
-- Create QR codes for websites and contact information
-- Generate codes for marketing campaigns
-- Share information quickly and efficiently
-- Track engagement and analytics
-
-**Best Use Cases:** Marketing, networking, information sharing
-
-### 7. Color Tools
-For designers and developers, color tools are indispensable:
-- Color pickers for exact color matching
-- RGB to HEX converters
-- Color palette generators
-- Gradient creators
-
-**Best Use Cases:** Web design, branding, UI/UX development
-
-### 8. Markdown Editors
-Markdown has become the standard for documentation and content creation:
-- Write and preview markdown in real-time
-- Export to various formats
-- Version control friendly
-- Clean, distraction-free writing
-
-**Best Use Cases:** Documentation, blogging, note-taking
-
-### 9. Resume Builders
-A professional resume is crucial for career advancement:
-- Multiple professional templates
-- Easy customization
-- PDF export functionality
-- ATS-friendly formats
-
-**Best Use Cases:** Job applications, career changes, professional updates
-
-### 10. Data Generation Tools
-For developers and testers, data generation tools are essential:
-- Generate fake data for testing
-- Create sample datasets
-- Test applications without real data
-- Speed up development processes
-
-**Best Use Cases:** Software development, testing, prototyping
-
-## How to Choose the Right Tools
-
-When selecting productivity tools, consider:
-1. **Ease of Use:** Tools should be intuitive and require minimal learning curve
-2. **Privacy:** Ensure your data remains secure and private
-3. **Cost:** Free tools can be just as effective as paid ones
-4. **Integration:** Tools that work well together create a seamless workflow
-5. **Reliability:** Choose tools with consistent performance and uptime
-
-## Maximizing Your Productivity
-
-To get the most out of productivity tools:
-- Start with one tool at a time to avoid overwhelm
-- Integrate tools into your existing workflow gradually
-- Customize tools to match your specific needs
-- Regularly review and update your toolset
-- Share tools with your team for better collaboration
-
-## Conclusion
-
-The right productivity tools can transform how you work, saving time and improving quality. By leveraging free, browser-based tools, you can enhance your productivity without breaking the bank. Start exploring these tools today and discover which ones work best for your unique workflow.
-
-Remember, the best productivity tool is the one you actually use consistently. Choose tools that fit naturally into your routine and watch your efficiency soar.
-    `,
-    author: "Toolzaply Team",
-    date: "2024-01-15",
-    category: "Productivity",
-    readTime: "8 min read",
-    keywords: ["productivity tools", "workflow optimization", "time management", "professional tools", "efficiency", "productivity tips"],
-    slug: "10-essential-productivity-tools-2024"
-  },
-  {
     id: "2",
-    title: "The Ultimate Guide to PDF Management: Tips, Tricks, and Best Practices",
-    description: "Master PDF management with our comprehensive guide. Learn how to convert, merge, split, and optimize PDFs like a pro. Essential tips for professionals.",
-    excerpt: "PDFs are everywhere in the professional world. Learn how to master PDF management with essential tips, tricks, and best practices for optimal document handling.",
+    title: "What Browser PDF Tools Do to Your File: Merge, Split and Compress, Tested",
+    description: "We ran three PDFs through our own tools and measured the results: what shrinks, what does not, and why merging can remove form fields.",
+    excerpt: "We ran three PDFs through our own tools and measured the results: what shrinks, what does not, and why merging can remove form fields.",
     content: `
-# The Ultimate Guide to PDF Management: Tips, Tricks, and Best Practices
+Most guides to PDF tools tell you to "merge, split and compress" without saying what happens to the file on the way through. We ran our own [PDF Tools](/tools/pdf-tools) against three test documents and wrote down what came out, including the parts that are not flattering.
 
-PDFs (Portable Document Format) have become the standard for professional document sharing. Whether you're sending reports, contracts, or presentations, understanding how to effectively manage PDFs is crucial for modern professionals.
+## The compression test
 
-## Why PDFs Matter
+We made three PDFs and ran each through the Compress tab.
 
-PDFs offer several advantages over other document formats:
-- **Universal Compatibility:** PDFs look the same on any device or operating system
-- **Security:** PDFs can be password-protected and encrypted
-- **Professional Appearance:** Maintains formatting and design integrity
-- **File Size:** Can be optimized for smaller file sizes
-- **Print-Ready:** Perfect for professional printing
+| Test file | Before | After | Change |
+|---|---|---|---|
+| 20 pages of plain text | 50,138 bytes | 26,950 bytes | 46.2% smaller |
+| 2 pages, each a full-page photo | 2,431,349 bytes | 2,430,722 bytes | 0.03% smaller |
+| 1-page form with two filled fields | 2,667 bytes | 2,622 bytes | 1.7% smaller |
 
-## Essential PDF Operations
+The photo result surprises people, because large photo PDFs are exactly the ones they want to shrink. The reason is how the tool works. It does **structural** compression: it packs the PDF's internal bookkeeping into compressed bundles. It never touches the pictures, and in a photo PDF the pictures are nearly the whole file.
 
-### Converting Images to PDF
+The text file did well because it had not been packed this way before. A PDF exported from recent software often has been, and will barely move. If the result is not smaller, the tool tells you so and does not download a copy.
 
-Converting images to PDF is one of the most common tasks. Here's why and how:
+### How to shrink a photo or scan PDF
 
-**When to Convert:**
-- Combining multiple photos into a single document
-- Creating portfolios or presentations
-- Archiving images in a standardized format
-- Sharing image collections professionally
+Work on the images before they go into the PDF:
 
-**Best Practices:**
-- Use high-resolution images for better quality
-- Organize images in the desired order before conversion
-- Compress images if file size is a concern
-- Add metadata for better organization
+1. Run the original photos through the [Image Compressor](/tools/image-compressor) at about 70–80% quality.
+2. Build a new PDF from them with [Image to PDF](/tools/image-to-pdf).
 
-### Merging Multiple PDFs
+If you only have the PDF, use the Extract Images tab first. This rebuilds the document from pictures, so do not do it to a PDF whose text you need to search or copy.
 
-Merging PDFs is essential for creating comprehensive documents:
+## Merging can remove form fields
 
-**Common Use Cases:**
-- Combining multiple reports into one document
-- Creating complete project documentation
-- Merging scanned documents
-- Compiling research materials
+We copied our two-field form into a new document, the way a merge does, and counted the fields afterwards. There were none. The page still looks right, but the boxes can no longer be filled in.
 
-**Tips for Merging:**
-- Check page order before merging
-- Ensure consistent formatting across documents
-- Remove unnecessary pages to reduce file size
-- Add bookmarks for easy navigation
+This happens because a form's fields are stored at document level, not on the page. Bookmarks are stored the same way. Before you merge:
 
-### Splitting PDFs
+- Print a filled form to PDF first, so the answers become part of the page.
+- Keep the originals if you rely on bookmarks.
+- Open the result and check it before you send it.
 
-Sometimes you need to extract specific pages from a PDF:
+Compressing does not have this problem, because it saves the existing document and does not copy its pages into a new one.
 
-**When to Split:**
-- Extracting specific sections from large documents
-- Creating separate files for different recipients
-- Reducing file size for email attachments
-- Organizing documents by topic or chapter
+## What Split gives you
 
-**Best Practices:**
-- Review the document structure first
-- Maintain page numbering if needed
-- Preserve metadata and bookmarks
-- Name split files descriptively
+Split saves **one file per page**. Entering \`1-3, 7\` on a report gives you four PDFs, not one PDF with four pages. If you want a single extract, split the pages you need and then merge them.
 
-### Compressing PDFs
+The page box accepts a few shortcuts:
 
-Large PDF files can be problematic for sharing:
+- \`5-\` means page 5 to the end.
+- \`-3\` means the first three pages.
+- An empty box means every page.
+- Pages that do not exist are listed back to you, so a typo is not silently ignored.
 
-**Compression Benefits:**
-- Faster email delivery
-- Reduced storage requirements
-- Better web performance
-- Easier mobile access
+Page numbers count from the first sheet of the file, not from the number printed in the footer. If a report has four unnumbered pages at the front, its printed page 1 is page 5 here.
 
-**Compression Tips:**
-- Balance quality and file size
-- Remove unnecessary images or graphics
-- Use appropriate compression settings
-- Test compressed files before sharing
+## Password-protected files
 
-## Advanced PDF Management Techniques
+The tools cannot open an encrypted PDF. If you know the password, open the file in your PDF reader, print it to a new PDF, and use that copy.
 
-### Organizing Your PDF Library
+## When to use something else
 
-A well-organized PDF library saves time and reduces frustration:
-
-1. **Naming Conventions:** Use consistent, descriptive file names
-2. **Folder Structure:** Organize by project, date, or category
-3. **Metadata:** Add tags and descriptions for easy searching
-4. **Version Control:** Keep track of document versions
-
-### Security Best Practices
-
-Protecting sensitive information in PDFs:
-
-- **Password Protection:** Use strong passwords for sensitive documents
-- **Encryption:** Enable encryption for confidential files
-- **Redaction:** Remove sensitive information before sharing
-- **Watermarks:** Add watermarks for document tracking
-
-### Accessibility Considerations
-
-Make your PDFs accessible to everyone:
-
-- **Text Recognition:** Use OCR for scanned documents
-- **Alt Text:** Add descriptions for images
-- **Bookmarks:** Create navigation bookmarks
-- **Readable Fonts:** Use clear, readable fonts
-
-## Common PDF Challenges and Solutions
-
-### Challenge: PDF Won't Open
-**Solution:** Check file integrity, try a different PDF reader, or repair the file
-
-### Challenge: Large File Size
-**Solution:** Compress images, remove unnecessary content, or split into smaller files
-
-### Challenge: Formatting Issues
-**Solution:** Check source document, use consistent fonts, or recreate from original
-
-### Challenge: Text Not Selectable
-**Solution:** Use OCR tools to convert scanned PDFs to searchable text
-
-## Tools for PDF Management
-
-Modern PDF management tools offer:
-- Browser-based processing (no installation needed)
-- Local processing (privacy guaranteed)
-- Batch operations (handle multiple files)
-- Multiple format support
-- Free and accessible options
-
-## Best Practices Summary
-
-1. **Always Backup:** Keep original files before making changes
-2. **Test Before Sharing:** Verify PDFs open correctly on different devices
-3. **Optimize File Size:** Balance quality and file size appropriately
-4. **Use Descriptive Names:** Make files easy to identify
-5. **Maintain Organization:** Keep your PDF library well-organized
-6. **Protect Sensitive Data:** Use security features when needed
-7. **Consider Accessibility:** Make documents usable for everyone
-
-## Conclusion
-
-Mastering PDF management is an essential skill for modern professionals. By understanding the various operations available and following best practices, you can work more efficiently and produce better results. Whether you're converting images, merging documents, or optimizing file sizes, the right approach makes all the difference.
-
-Start implementing these tips today and transform how you work with PDFs. Your productivity and professionalism will thank you.
+A browser tool is a good fit for quick jobs on files you would rather not upload. Use desktop software if you need to run OCR on scans, redact text permanently, sign with a certificate, or edit wording. Drawing a black box over text is not redaction: the words are usually still in the file and can be copied out.
     `,
-    author: "Toolzaply Team",
-    date: "2024-01-22",
+    author: "Pen Technologies",
+    date: "2026-01-16",
+    updated: "2026-12-25",
     category: "Tutorials",
-    readTime: "7 min read",
-    keywords: ["PDF management", "PDF converter", "merge PDF", "split PDF", "PDF tips", "document management"],
+    readTime: "3 min read",
+    keywords: ["compress pdf", "merge pdf", "split pdf", "pdf form fields", "pdf compression test"],
     slug: "ultimate-guide-pdf-management"
   },
   {
     id: "3",
-    title: "Boost Your Focus: The Science Behind the Pomodoro Technique",
-    description: "Discover how the Pomodoro Technique can dramatically improve your focus and productivity. Learn the science, benefits, and practical implementation tips.",
-    excerpt: "The Pomodoro Technique is more than just a time management method—it's backed by science. Learn how 25-minute focused sessions can transform your productivity.",
+    title: "The Pomodoro Technique: What Research Supports, and Why Web Timers Run Late",
+    description: "What studies do and do not say about 25-minute work sessions, plus why many online timers fall behind in a background tab and how to test yours.",
+    excerpt: "What studies do and do not say about 25-minute work sessions, plus why many online timers fall behind in a background tab and how to test yours.",
     content: `
-# Boost Your Focus: The Science Behind the Pomodoro Technique
+The Pomodoro Technique is simple: work for 25 minutes, rest for five, and take a longer break after four rounds. Francesco Cirillo developed it as a student in the late 1980s and named it after his tomato-shaped kitchen timer.
 
-In an age of constant distractions and information overload, maintaining focus has become one of the greatest challenges for productivity. The Pomodoro Technique, a time management method developed by Francesco Cirillo in the late 1980s, offers a scientifically-backed solution to this modern problem.
+It is often sold as "proven by science". The truth is more modest, and more useful. There is also a technical problem with online timers that few people mention, which we ran into while building [our own](/tools/timer-tools).
 
-## What is the Pomodoro Technique?
+## What the research supports
 
-The Pomodoro Technique is a time management method that uses a timer to break work into intervals, traditionally 25 minutes in length, separated by short breaks. These intervals are called "pomodoros," named after the tomato-shaped kitchen timer Cirillo used as a university student.
+**Switching tasks has a cost.** In a 2009 paper, Sophie Leroy described "attention residue": when people moved to a new task before finishing the last one, part of their attention stayed behind and their performance suffered. That is a good argument for one task per session.
 
-## The Science Behind Focus
+**Planned breaks may help students.** A [2023 study by Felicitas Biwer and colleagues](https://bpspsychub.onlinelibrary.wiley.com/doi/10.1111/bjep.12593) compared fixed breaks with breaks students chose for themselves. Those who chose their own worked in longer stretches and reported more tiredness and distraction. It was a small study of 87 students, and a [2025 comparison](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC12292963/) found no overall difference in tiredness or motivation between Pomodoro and self-chosen breaks. So the evidence is mixed.
 
-### Attention and Cognitive Load
+**Nothing shows that 25 is a magic number.** It is a convenient length that Cirillo settled on. If you are deep in a problem when the bell rings, it is reasonable to carry on.
 
-Research in cognitive psychology shows that our brains have limited attention resources. When we try to focus on multiple tasks or switch between tasks frequently, we experience "attention residue"—mental resources remain tied to the previous task, reducing performance on the current one.
+## Why many online timers run late
 
-The Pomodoro Technique addresses this by:
-- **Single-Tasking:** Focusing on one task per pomodoro reduces cognitive load
-- **Protected Time:** The timer creates a psychological boundary that helps resist distractions
-- **Mental Reset:** Breaks allow the brain to clear attention residue
+A simple web timer adds one to a counter every second. That works while you are looking at it. The trouble is that you start a focus timer precisely so that you can go and look at something else.
 
-### The Ultradian Rhythm
+Browsers slow down pages in the background to save battery. Chrome limits a hidden page's timers to about once per second, and after roughly five minutes it can [cut that to once per minute](https://developer.chrome.com/blog/timer-throttling-in-chrome-88).
 
-Our bodies operate on ultradian rhythms—90-120 minute cycles of high and low energy throughout the day. The Pomodoro Technique aligns with these natural rhythms:
-- 25-minute work sessions match our peak focus periods
-- Short breaks prevent mental fatigue
-- Longer breaks after 4 pomodoros align with natural energy dips
+Here is what that does to a counting timer in the worst case. You start 25 minutes and switch tabs:
 
-### Dopamine and Reward Systems
+| Real time passed | Seconds the timer has counted |
+|---|---|
+| 5 minutes | 300 |
+| 10 minutes | 305 |
+| 25 minutes | 320 |
 
-The technique leverages our brain's reward system:
-- **Completion Satisfaction:** Finishing a pomodoro provides a sense of accomplishment
-- **Progress Tracking:** Visual progress builds motivation
-- **Predictable Rewards:** Regular breaks create positive reinforcement
+When your 25 minutes are up, the timer thinks 5 minutes and 20 seconds have gone by.
 
-## Benefits of the Pomodoro Technique
+Our timer had this fault. We fixed it by storing the time you pressed Start and working out the remainder from the clock, so a slow background tab no longer changes the answer. One limit remains: because the browser may only wake the page once a minute, the sound can come up to a minute late if the tab has been hidden for a while. If you need the alarm on the dot, keep the timer in its own visible window or use your phone.
 
-### 1. Improved Focus
+### Test any timer yourself
 
-By committing to 25 minutes of focused work, you train your brain to:
-- Resist distractions more effectively
-- Maintain attention for longer periods
-- Develop deeper concentration skills
+Start a 10-minute countdown, note the time, switch to another tab and leave it alone. After 10 minutes, look back. If it shows several minutes left, it is counting ticks.
 
-### 2. Better Time Awareness
+## Making it work
 
-The technique helps you:
-- Understand how long tasks actually take
-- Estimate time requirements more accurately
-- Plan your day more effectively
+1. **Write down one concrete task.** "Draft the introduction" is better than "work on the report".
+2. **Keep a scrap of paper nearby.** When you remember an unrelated job, write it down and carry on.
+3. **Leave the screen during breaks.** Checking messages is another task, not a rest.
+4. **Count finished sessions for a week.** You will learn how long your usual jobs take, which is often the most valuable part.
 
-### 3. Reduced Procrastination
+## When to choose a different length
 
-The short time commitment makes tasks feel more manageable:
-- "Just 25 minutes" is less intimidating than "finish this project"
-- Starting becomes easier when the commitment is small
-- Momentum builds as you complete pomodoros
+- **Starting something you have been avoiding:** try 10 or 15 minutes. The aim is only to begin.
+- **Writing or programming:** 45 to 50 minutes with a 10-minute break may suit you better, because getting started takes a while.
+- **Work full of interruptions:** a timer will not help if people need you all day. Block out one or two sessions when they do not.
 
-### 4. Enhanced Productivity
-
-Studies show that focused work sessions lead to:
-- Higher quality output
-- Faster task completion
-- Better decision-making
-- Reduced errors
-
-### 5. Work-Life Balance
-
-Regular breaks prevent burnout:
-- Physical movement during breaks improves health
-- Mental rest prevents decision fatigue
-- Better work-life boundaries
-
-## How to Implement the Pomodoro Technique
-
-### Step 1: Choose Your Task
-
-Select a specific, actionable task to work on. Avoid vague goals like "work on project"—instead, choose "write introduction paragraph" or "review first three sections."
-
-### Step 2: Set the Timer
-
-Set a timer for 25 minutes. Use a physical timer, app, or online tool. The act of starting the timer signals your brain to focus.
-
-### Step 3: Work Until the Timer Rings
-
-During the pomodoro:
-- Focus exclusively on the chosen task
-- If you think of something else, write it down for later
-- Resist the urge to check email or social media
-- Trust the process and stay committed
-
-### Step 4: Take a Short Break
-
-When the timer rings:
-- Step away from your work
-- Do something completely different
-- Move your body
-- Avoid screens if possible
-- 5 minutes is typically sufficient
-
-### Step 5: Repeat and Take Longer Breaks
-
-After 4 pomodoros:
-- Take a longer break (15-30 minutes)
-- This aligns with your natural energy cycles
-- Use this time for meals, exercise, or relaxation
-
-## Advanced Tips and Variations
-
-### Customize the Duration
-
-While 25 minutes is standard, you can adjust:
-- **Shorter Sessions (15-20 min):** For tasks requiring intense focus
-- **Longer Sessions (30-45 min):** For tasks that benefit from deeper immersion
-- **Find Your Sweet Spot:** Experiment to discover what works best for you
-
-### Task-Specific Strategies
-
-Different tasks may require different approaches:
-- **Creative Work:** Longer sessions with fewer breaks
-- **Administrative Tasks:** Standard 25-minute sessions
-- **Learning:** Shorter sessions with review breaks
-- **Deep Work:** Extended sessions with minimal interruptions
-
-### Combining with Other Techniques
-
-The Pomodoro Technique works well with:
-- **Task Batching:** Group similar tasks in the same pomodoro
-- **Time Blocking:** Schedule pomodoros for specific times
-- **Eisenhower Matrix:** Prioritize tasks before starting pomodoros
-- **Getting Things Done (GTD):** Use pomodoros for "next actions"
-
-## Common Challenges and Solutions
-
-### Challenge: Interruptions During Pomodoros
-**Solution:** 
-- Use the "inform, negotiate, schedule" technique
-- Politely inform others you're in a focus session
-- Negotiate a time to address their need
-- Schedule it for your next break
-
-### Challenge: Tasks Take Longer Than Expected
-**Solution:**
-- Break large tasks into smaller pomodoros
-- Estimate time more accurately over time
-- Accept that some tasks require multiple sessions
-
-### Challenge: Difficulty Maintaining Focus
-**Solution:**
-- Start with shorter sessions and build up
-- Remove distractions before starting
-- Use website blockers during pomodoros
-- Practice mindfulness to improve focus
-
-## Measuring Your Progress
-
-Track your pomodoros to see improvement:
-- Count completed pomodoros per day
-- Note which tasks take how many pomodoros
-- Identify your most productive times
-- Adjust your schedule based on data
-
-## Conclusion
-
-The Pomodoro Technique isn't just a time management hack—it's a scientifically-backed method for improving focus, productivity, and well-being. By working with your brain's natural rhythms and providing structured breaks, you can achieve more while feeling less stressed.
-
-Start with just one pomodoro today. Set a timer, choose a task, and experience the power of focused work. Your productivity and focus will thank you.
+If the timer makes you anxious or keeps breaking your concentration, stop using it. It is a tool for starting and stopping, not a measure of how hard you work.
     `,
-    author: "Toolzaply Team",
-    date: "2024-02-01",
+    author: "Pen Technologies",
+    date: "2026-01-16",
+    updated: "2026-12-25",
     category: "Productivity",
-    readTime: "9 min read",
-    keywords: ["Pomodoro technique", "time management", "focus", "productivity", "concentration", "work efficiency"],
+    readTime: "3 min read",
+    keywords: ["pomodoro technique", "pomodoro research", "background tab timer", "focus timer", "study breaks"],
     slug: "pomodoro-technique-science-focus"
   },
   {
     id: "4",
-    title: "Image Optimization for Web: A Complete Guide to Faster Loading Times",
-    description: "Learn how to optimize images for web performance. Discover compression techniques, format choices, and best practices for faster page loads and better SEO.",
-    excerpt: "Image optimization is crucial for web performance. Learn compression techniques, format selection, and best practices to improve loading times and user experience.",
+    title: "JPEG vs WebP at Six Quality Levels: What We Measured",
+    description: "We compressed photos, a screenshot and a logo at six quality settings. See the real file sizes, where savings stop, and when JPEG makes files bigger.",
+    excerpt: "We compressed photos, a screenshot and a logo at six quality settings. See the real file sizes, where savings stop, and when JPEG makes files bigger.",
     content: `
-# Image Optimization for Web: A Complete Guide to Faster Loading Times
-
-In today's digital landscape, website performance is more critical than ever. Images often account for the largest portion of a webpage's file size, making image optimization essential for fast loading times, better user experience, and improved SEO rankings.
+"Use 80% quality" is common advice for web images. We wanted to see what it buys you, so we compressed four images at six quality levels, in two formats, with the same browser encoder our [Image Compressor](/tools/image-compressor) uses.
 
-## Why Image Optimization Matters
+## The test images
 
-### Performance Impact
+- **Detailed photo:** 3840 × 2400 JPEG, 1,602,752 bytes
+- **Soft photo:** 3840 × 2400 JPEG with smooth areas, 826,734 bytes
+- **Screenshot:** 1440 × 900 PNG of a web page, 79,833 bytes
+- **Logo:** 512 × 512 PNG, 17,724 bytes
 
-Images can significantly impact your website's performance:
-- **Page Load Speed:** Large images slow down page loading
-- **Bandwidth Usage:** Unoptimized images consume excessive data
-- **Mobile Experience:** Slow loading frustrates mobile users
-- **Bounce Rate:** Users leave slow-loading sites quickly
-
-### SEO Benefits
-
-Search engines prioritize fast-loading websites:
-- **Core Web Vitals:** Image optimization improves LCP (Largest Contentful Paint)
-- **Mobile-First Indexing:** Faster sites rank higher on mobile
-- **User Experience Signals:** Better performance = better rankings
-- **Crawl Budget:** Faster sites get crawled more frequently
-
-### User Experience
+We ran the test in Chromium. Other browsers use their own encoders, so expect slightly different numbers there.
 
-Optimized images improve:
-- **Perceived Performance:** Users see content faster
-- **Mobile Data Usage:** Reduced data consumption
-- **Battery Life:** Less processing power required
-- **Accessibility:** Faster loading for users on slow connections
-
-## Understanding Image Formats
+## File size at each quality level
 
-### JPEG (Joint Photographic Experts Group)
+Sizes are in kilobytes (1 KB = 1,000 bytes).
 
-**Best For:**
-- Photographs and complex images
-- Images with many colors
-- Realistic images and photos
-
-**Characteristics:**
-- Lossy compression (some quality loss)
-- Smaller file sizes
-- No transparency support
-- Widely supported
+| Quality | Detailed photo, JPEG | Detailed photo, WebP | Screenshot, JPEG | Screenshot, WebP |
+|---|---|---|---|---|
+| Original | 1,603 | – | 80 (PNG) | – |
+| 90% | 579 | 297 | 91 | 47 |
+| 80% | 373 | 182 | 71 | 36 |
+| 70% | 298 | 146 | 60 | 31 |
+| 60% | 254 | 135 | 53 | 29 |
+| 50% | 226 | 122 | 47 | 27 |
+| 30% | 169 | 98 | 38 | 22 |
 
-**Optimization Tips:**
-- Use quality settings between 60-85%
-- Progressive JPEG for better perceived performance
-- Remove EXIF data to reduce file size
+## What the numbers say
 
-### PNG (Portable Network Graphics)
+### Most of the saving comes early
 
-**Best For:**
-- Images with transparency
-- Graphics with sharp edges
-- Images with text
-- Logos and icons
+Re-saving the detailed photo at 80% removed 77% of its size. Going from 80% to 50% took off only another 147 KB. If you are pushing quality lower to save space, you are giving up more and more detail for less and less benefit.
 
-**Characteristics:**
-- Lossless or lossy compression
-- Transparency support
-- Larger file sizes than JPEG
-- Excellent quality preservation
+### WebP was about half the size of JPEG for photos
 
-**Optimization Tips:**
-- Use PNG-8 for simple graphics
-- Use PNG-24 only when necessary
-- Remove unnecessary color channels
-- Compress PNG files with tools
-
-### WebP
+At 80%, the detailed photo was 373 KB as JPEG and 182 KB as WebP. We also measured how far each result drifted from the original, using a standard score called PSNR where higher is closer. JPEG scored 42.7 and WebP 42.8, so the smaller file was not a worse copy by that measure.
 
-**Best For:**
-- Modern web applications
-- When browser support allows
-- Maximum compression needs
+Quality numbers do not mean the same thing in both formats, though, so do not assume 80 in one equals 80 in the other.
 
-**Characteristics:**
-- Superior compression (25-35% smaller than JPEG)
-- Transparency support
-- Lossy and lossless options
-- Growing browser support
+### JPEG is a poor choice for screenshots
 
-**Optimization Tips:**
-- Use as primary format with fallbacks
-- Test quality settings carefully
-- Provide JPEG/PNG fallbacks
+At 90% quality the JPEG screenshot was **bigger** than the original PNG: 91 KB against 80 KB. It was also less faithful, scoring 36.4 where the photo at the same setting scored 44.8. JPEG is designed for the gradual tones in photographs, and text has hard edges.
 
-### AVIF
+This matters for our own tool. It turns a PNG with no transparency into a JPEG. That is right for a photo saved as PNG and wrong for a screenshot. Keep screenshots as PNG, or convert them to WebP in an image editor.
 
-**Best For:**
-- Cutting-edge web projects
-- Maximum compression needs
-- When file size is critical
+### Resizing beats every quality setting
 
-**Characteristics:**
-- Best compression (50% smaller than JPEG)
-- Excellent quality
-- Limited browser support
-- Future of web images
+We halved the detailed photo to 1920 × 1200 and saved it at 80%. It came out at 139 KB as JPEG and 77 KB as WebP. That is smaller than the full-size version at 30% quality in the same format, without pushing the quality that low.
 
-## Compression Techniques
+If your page shows an image 800 pixels wide, a 3840-pixel file is mostly wasted. About twice the displayed width is enough for high-resolution screens.
 
-### Lossy Compression
+## A simple routine
 
-Lossy compression reduces file size by removing some image data:
-- **Quality Settings:** Balance between size and quality
-- **Progressive Encoding:** Better perceived performance
-- **Smart Compression:** Preserve important details
+1. **Resize first.** Aim for twice the width the image is shown at.
+2. **Choose by content.** Photos: WebP or JPEG. Screenshots and diagrams: PNG or WebP. Logos and icons: SVG if you have it.
+3. **Start at 80%.** Go down to 70% if you cannot see a difference at normal size.
+4. **Compress once, from the original.** Each lossy save starts from an already damaged copy.
+5. **Compare the sizes.** As the screenshot shows, "compressed" does not always mean smaller.
 
-**When to Use:**
-- Photographs
-- Complex images
-- When file size is critical
-- When slight quality loss is acceptable
+## On the web page itself
 
-### Lossless Compression
+- Set \`width\` and \`height\` on every image, so the text does not jump as pictures load.
+- Add \`loading="lazy"\` to images further down the page, but not to the main image at the top.
+- Use \`srcset\` to offer small screens a small file.
 
-Lossless compression reduces file size without quality loss:
-- **Perfect Quality:** No visual degradation
-- **Larger Files:** Still smaller than uncompressed
-- **Best for Graphics:** Logos, icons, text
-
-**When to Use:**
-- Graphics with sharp edges
-- Images with text
-- When quality is paramount
-- Simple graphics
-
-## Image Optimization Best Practices
-
-### 1. Choose the Right Format
-
-Select formats based on content:
-- **Photos:** JPEG or WebP
-- **Graphics:** PNG or SVG
-- **Icons:** SVG or PNG
-- **Complex Images:** WebP or AVIF
-
-### 2. Resize Images Appropriately
-
-Never serve images larger than needed:
-- **Responsive Images:** Use srcset for different screen sizes
-- **Actual Display Size:** Match image dimensions to display size
-- **Retina Displays:** 2x resolution is usually sufficient
-- **Avoid Oversizing:** Don't use 2000px images for 400px displays
-
-### 3. Compress Before Uploading
-
-Always compress images before uploading:
-- **Use Tools:** Online compressors or desktop software
-- **Batch Processing:** Process multiple images at once
-- **Quality Testing:** Compare before and after
-- **Automation:** Set up automated compression workflows
-
-### 4. Implement Lazy Loading
-
-Lazy loading improves initial page load:
-- **Native Lazy Loading:** Use loading="lazy" attribute
-- **JavaScript Solutions:** For older browsers
-- **Above-the-Fold:** Don't lazy load visible images
-- **Performance Gain:** Significant improvement in load times
-
-### 5. Use Responsive Images
-
-Serve appropriate images for each device:
-- **srcset Attribute:** Multiple image sources
-- **sizes Attribute:** Tell browser display size
-- **Picture Element:** Art direction control
-- **Mobile-First:** Optimize for mobile devices
-
-### 6. Leverage CDNs
-
-Content Delivery Networks improve performance:
-- **Global Distribution:** Serve images from nearby servers
-- **Caching:** Better caching strategies
-- **Compression:** Automatic optimization
-- **Bandwidth:** Reduced server load
-
-## Tools for Image Optimization
-
-### Online Tools
-
-Free browser-based tools offer:
-- **No Installation:** Work directly in browser
-- **Privacy:** Process images locally
-- **Ease of Use:** Simple drag-and-drop interfaces
-- **Multiple Formats:** Support various file types
-
-### Desktop Software
-
-Professional tools provide:
-- **Advanced Options:** More control over compression
-- **Batch Processing:** Handle multiple files
-- **Integration:** Workflow integration
-- **Quality Control:** Precise quality settings
-
-## Measuring Optimization Success
-
-### Key Metrics
-
-Track these metrics to measure success:
-- **File Size Reduction:** Percentage of size reduction
-- **Page Load Time:** Before and after comparison
-- **Core Web Vitals:** LCP, FID, CLS improvements
-- **Bandwidth Usage:** Data consumption reduction
-
-### Testing Tools
-
-Use these tools to measure performance:
-- **PageSpeed Insights:** Google's performance tool
-- **GTmetrix:** Detailed performance analysis
-- **WebPageTest:** Comprehensive testing
-- **Chrome DevTools:** Built-in performance tools
-
-## Common Mistakes to Avoid
-
-### 1. Over-Compression
-
-Don't compress too aggressively:
-- **Quality Loss:** Visible artifacts and degradation
-- **User Experience:** Poor visual quality
-- **Brand Image:** Unprofessional appearance
-
-### 2. Wrong Format Choice
-
-Using inappropriate formats:
-- **PNG for Photos:** Unnecessarily large files
-- **JPEG for Graphics:** Poor quality with artifacts
-- **No Format Testing:** Not comparing options
-
-### 3. Ignoring Mobile
-
-Neglecting mobile optimization:
-- **Large Images:** Serving desktop-sized images to mobile
-- **No Responsive Images:** One size fits all approach
-- **Slow Connections:** Not considering mobile data
-
-### 4. Missing Alt Text
-
-Accessibility and SEO issues:
-- **SEO Impact:** Missing ranking opportunities
-- **Accessibility:** Screen readers can't describe images
-- **User Experience:** Broken images have no context
-
-## Conclusion
-
-Image optimization is not optional—it's essential for modern web development. By choosing the right formats, applying appropriate compression, and following best practices, you can dramatically improve your website's performance, user experience, and SEO rankings.
-
-Start optimizing your images today. Your users, search engines, and bottom line will thank you. Remember, every kilobyte saved contributes to a faster, better web experience.
+Four images is a small sample, and yours will behave differently. Try two or three of your own at 80% and 70% before you settle on a setting for a whole site.
     `,
-    author: "Toolzaply Team",
-    date: "2024-02-10",
+    author: "Pen Technologies",
+    date: "2026-01-16",
+    updated: "2026-12-25",
     category: "Web Development",
-    readTime: "10 min read",
-    keywords: ["image optimization", "web performance", "image compression", "page speed", "SEO", "web development"],
+    readTime: "3 min read",
+    keywords: ["jpeg vs webp", "image quality settings", "compress images for web", "webp file size", "screenshot compression"],
     slug: "image-optimization-web-performance"
   },
   {
     id: "5",
-    title: "Privacy-First Tools: Why Local Processing Matters in 2024",
-    description: "Discover why privacy-first tools with local processing are essential in 2024. Learn about data security, privacy benefits, and how to choose secure tools.",
-    excerpt: "In an era of increasing data breaches, privacy-first tools that process data locally are more important than ever. Learn why local processing matters and how to protect your data.",
+    title: "How to Check Whether an Online Tool Uploads Your Files",
+    description: "Two quick tests, one with no technical knowledge needed, that show whether a website really processes your files on your own device.",
+    excerpt: "Two quick tests, one with no technical knowledge needed, that show whether a website really processes your files on your own device.",
     content: `
-# Privacy-First Tools: Why Local Processing Matters in 2024
+Many online tools say your files "never leave your device". Ours does too. You should not have to take that on trust, and with the developer tools built into your browser you do not have to. Here is how to check any tool, including this one, in about two minutes.
 
-In an age where data breaches make headlines weekly and privacy concerns are at an all-time high, understanding how your tools handle your data has never been more critical. Privacy-first tools that process data locally offer a fundamentally different approach to data security and user privacy.
+## Test 1: turn off the internet
 
-## The Current Privacy Landscape
+This is the simplest check and needs no technical knowledge.
 
-### Growing Privacy Concerns
+1. Open the tool's page and wait for it to load.
+2. Process one small, unimportant file. Some tools fetch part of their code the first time you use them.
+3. Turn off Wi-Fi, or switch on airplane mode.
+4. Process a second file without reloading the page.
 
-Recent years have seen unprecedented attention to privacy:
-- **Data Breaches:** Millions of records exposed annually
-- **Regulatory Changes:** GDPR, CCPA, and other privacy laws
-- **User Awareness:** Growing concern about data collection
-- **Corporate Responsibility:** Increased scrutiny on data handling
+If it still works, the processing is happening on your device, because there is nothing else for it to talk to. If it fails or hangs, the tool probably needs a server.
 
-### The Cost of Data Breaches
+Passing this test does not prove that nothing is sent later, when you reconnect. The next test covers that.
 
-Data breaches have real consequences:
-- **Financial Loss:** Billions in damages annually
-- **Reputation Damage:** Loss of user trust
-- **Legal Consequences:** Fines and lawsuits
-- **Personal Impact:** Identity theft and fraud
+## Test 2: watch the network traffic
 
-## What is Local Processing?
+1. Open the tool in Chrome, Edge or Firefox and press **F12**.
+2. Choose the **Network** tab.
+3. Clear the list, then process a file of a few megabytes.
+4. Look for requests with the method **POST** or **PUT**, and check how much data they sent.
 
-### Understanding Local Processing
+An upload is hard to miss: a 5 MB file means a request that sends about 5 MB. Small requests are normal and need a closer look rather than alarm.
 
-Local processing means your data never leaves your device:
-- **Client-Side Processing:** All operations happen in your browser
-- **No Server Uploads:** Files and data stay on your computer
-- **Zero Data Transmission:** Nothing sent over the internet
-- **Complete Control:** You maintain full ownership
+### What you will see on Toolzaply
 
-### How It Works
+You will see requests on our pages. We would rather explain them than have you find them:
 
-Local processing tools use:
-- **JavaScript Processing:** Runs entirely in your browser
-- **Web APIs:** Browser-native capabilities
-- **No Backend:** No server-side processing required
-- **Instant Results:** No network latency
+- **Our own code.** Larger tools load in pieces when you need them. For example, the PDF reader is fetched the first time you extract text.
+- **Google's advertising scripts.** Ads pay for the site, and those scripts contact Google. They do not receive the files you open in a tool, but Google does see the visit itself, as it does on any site with its ads. You can decline advertising cookies in the banner.
 
-## Benefits of Privacy-First Tools
+What you should not see is a request carrying your document.
 
-### 1. Complete Data Security
+## What local processing does not protect you from
 
-Your data never leaves your device:
-- **No Upload Risks:** Can't be intercepted in transit
-- **No Server Storage:** Nothing stored on remote servers
-- **No Third-Party Access:** No intermediaries see your data
-- **Physical Control:** You control where data resides
+- **Your browser extensions.** Some can read every page you visit. For a sensitive file, use a private window, where extensions are usually off.
+- **A shared computer.** Our Markdown editor and resume builder save drafts in the browser so you do not lose work. The next person to use that browser could open them. Clear the draft when you finish.
+- **Your downloads folder.** The finished file is still there after you close the tab.
+- **Changes over time.** A site can change its code at any time. A test tells you about today, so repeat it before you open something important.
 
-### 2. Compliance and Legal Protection
+## When uploading is reasonable
 
-Local processing helps with compliance:
-- **GDPR Compliance:** No data transfer means fewer compliance requirements
-- **Industry Regulations:** Meet healthcare, finance, and legal requirements
-- **No Data Residency Issues:** Data never crosses borders
-- **Reduced Liability:** Less risk of data breaches
+Some jobs need a server. Accurate text recognition on long scans, very large videos and shared editing are examples. Before you upload something private, find out:
 
-### 3. Performance Benefits
+- how long files are kept, and whether you can delete them yourself;
+- whether they are used for anything else, such as training software;
+- who runs the service, and how to reach them.
 
-Local processing is often faster:
-- **No Network Latency:** Instant processing
-- **No Upload Time:** No waiting for file transfers
-- **Offline Capability:** Works without internet
-- **Bandwidth Savings:** No data usage for uploads
+If the answers are hard to find, treat that as an answer.
 
-### 4. Cost Efficiency
+## Which files are worth the trouble
 
-Privacy-first tools often cost less:
-- **No Server Costs:** Reduced infrastructure needs
-- **No Storage Costs:** No cloud storage required
-- **Free Options:** Many privacy-first tools are free
-- **No Subscription Fees:** One-time or free usage
-
-## Common Use Cases for Local Processing
-
-### Document Processing
-
-Privacy is crucial for sensitive documents:
-- **Legal Documents:** Contracts, agreements, legal files
-- **Financial Records:** Tax documents, financial statements
-- **Medical Records:** Health information, medical documents
-- **Personal Files:** Private photos, personal documents
-
-### Business Applications
-
-Companies benefit from local processing:
-- **Confidential Data:** Trade secrets, proprietary information
-- **Client Data:** Customer information, client files
-- **Internal Documents:** Internal communications, strategies
-- **Compliance Requirements:** Meeting regulatory standards
-
-### Personal Use
-
-Individuals value privacy for:
-- **Personal Photos:** Family photos, private images
-- **Identity Documents:** Passports, IDs, certificates
-- **Financial Information:** Bank statements, tax returns
-- **Private Communications:** Personal messages, notes
-
-## How to Identify Privacy-First Tools
-
-### Key Indicators
-
-Look for these signs of local processing:
-- **"Works in Browser" Claims:** Explicitly states browser-only processing
-- **No Account Required:** No registration needed
-- **Open Source:** Code can be audited
-- **Privacy Policies:** Clear statements about data handling
-- **No Cloud Storage:** No mention of cloud or servers
-
-### Red Flags to Avoid
-
-Warning signs of non-private tools:
-- **Account Requirements:** Mandatory registration
-- **Cloud Storage:** Mentions of cloud or server storage
-- **Data Collection:** Privacy policies mentioning data collection
-- **Third-Party Services:** Integration with external services
-- **Vague Privacy Policies:** Unclear data handling
-
-## Privacy-First Tool Categories
-
-### Document Converters
-
-Tools that convert files locally:
-- **PDF Converters:** Image to PDF, PDF merging
-- **Format Converters:** File format conversions
-- **Document Processors:** Text extraction, document editing
-
-### Image Tools
-
-Privacy-focused image processing:
-- **Image Compressors:** Reduce file size locally
-- **Image Converters:** Format conversions
-- **Image Editors:** Basic editing without uploads
-
-### Text Tools
-
-Local text processing:
-- **Text Converters:** Case conversion, formatting
-- **Text Analyzers:** Word count, character analysis
-- **Text Generators:** Local data generation
-
-### Utility Tools
-
-Various privacy-first utilities:
-- **Calculators:** Unit converters, age calculators
-- **Generators:** QR codes, fake data
-- **Editors:** Markdown, code editors
-
-## Best Practices for Privacy
-
-### 1. Read Privacy Policies
-
-Always understand how tools handle data:
-- **Look for Local Processing:** Explicit mentions
-- **Check Data Collection:** What data is collected
-- **Review Third Parties:** Who has access
-- **Understand Retention:** How long data is kept
-
-### 2. Use Trusted Tools
-
-Choose tools from reputable sources:
-- **Well-Known Providers:** Established companies
-- **Open Source:** Auditable code
-- **Community Vetted:** Recommended by privacy advocates
-- **Regular Updates:** Active maintenance
-
-### 3. Verify Local Processing
-
-Confirm tools actually process locally:
-- **Network Monitoring:** Check for data transmission
-- **Offline Testing:** Test without internet
-- **Code Inspection:** Review if open source
-- **Privacy Audits:** Third-party verification
-
-### 4. Combine with Other Practices
-
-Privacy-first tools are part of a larger strategy:
-- **Strong Passwords:** Protect accounts
-- **Two-Factor Authentication:** Additional security
-- **Regular Updates:** Keep software current
-- **Awareness:** Stay informed about privacy
-
-## The Future of Privacy-First Tools
-
-### Growing Demand
-
-Privacy-first tools are becoming more popular:
-- **User Demand:** Increasing privacy awareness
-- **Regulatory Pressure:** Privacy laws driving adoption
-- **Technology Advances:** Better browser capabilities
-- **Market Response:** More tools available
-
-### Technological Advances
-
-Technology is enabling better privacy:
-- **WebAssembly:** Faster local processing
-- **Improved APIs:** More browser capabilities
-- **Better Compression:** Efficient local algorithms
-- **Enhanced Security:** Stronger browser security
-
-## Conclusion
-
-Privacy-first tools with local processing represent the future of secure, user-friendly software. In 2024, choosing tools that respect your privacy isn't just a preference—it's a necessity. By processing data locally, these tools provide security, performance, and peace of mind that cloud-based alternatives simply cannot match.
-
-Make privacy a priority in your tool selection. Your data, your privacy, and your peace of mind are worth it. Choose tools that work for you, not against you.
+You do not need to test a tool before resizing a holiday photo. It is worth two minutes for passports and ID cards, payslips and bank statements, medical letters, signed contracts, and anything that belongs to a client.
     `,
-    author: "Toolzaply Team",
-    date: "2024-02-18",
+    author: "Pen Technologies",
+    date: "2026-01-16",
+    updated: "2026-12-25",
     category: "Privacy",
-    readTime: "8 min read",
-    keywords: ["privacy", "data security", "local processing", "privacy tools", "data protection", "browser tools"],
+    readTime: "3 min read",
+    keywords: ["does this site upload my files", "local processing", "browser privacy", "check file upload", "online tool safety"],
     slug: "privacy-first-tools-local-processing"
   },
   {
     id: "6",
-    title: "How to Optimize Your Resume for Applicant Tracking Systems (ATS)",
-    description: "Learn how to format your resume to pass through automated ATS filters and get your application seen by human recruiters.",
-    excerpt: "Over 75% of resumes are rejected by automated Applicant Tracking Systems before a human ever sees them. Here is how to ensure yours gets through.",
+    title: "Can an ATS Read Your Resume? A 30-Second Check",
+    description: "Some good-looking resume PDFs contain no readable text. We tested ours, and here is how to check yours before you apply.",
+    excerpt: "Some good-looking resume PDFs contain no readable text. We tested ours, and here is how to check yours before you apply.",
     content: `
-# How to Optimize Your Resume for Applicant Tracking Systems (ATS)
+An applicant tracking system (ATS) is the software employers use to collect and search job applications. You may have read that it rejects three quarters of resumes before a person sees them. We could not find reliable evidence for that figure, and we have removed it from this article, where it used to appear.
 
-In today's highly competitive job market, your resume's first audience is rarely a human. Instead, it's an Applicant Tracking System (ATS)—a software application used by employers to parse, sort, and rank resumes based on specific keywords and criteria. Over 75% of resumes are rejected by ATS before they ever reach a recruiter's desk.
+There is a plainer problem worth your attention: some resume files contain no readable text at all. We know, because some of ours did.
 
-Understanding how these systems work and optimizing your resume for them is no longer optional; it is essential for landing interviews.
+## Two PDFs that look fine, and one that is blank to software
 
-## What is an ATS and How Does it Work?
+We made the same short resume twice with our [Resume Builder](/tools/resume-builder), then extracted the text from each file as an ATS would.
 
-An Applicant Tracking System acts as an electronic gatekeeper. When you submit your resume online, the ATS strips away the formatting and scans the raw text for specific keywords, job titles, educational backgrounds, and skills that match the employer's job description. 
+| Download | File size | Text found |
+|---|---|---|
+| Styled template | 52,131 bytes | None |
+| ATS version | 3,208 bytes | Name, job title and email, all correct |
 
-If your resume lacks the right keywords or is formatted in a way the ATS cannot read, you will automatically be sorted into the "no" pile, regardless of how qualified you actually are.
+The styled PDF is a picture of a resume. It looks good on screen and on paper, but to software it is an empty page. The ATS version is plain, and every word can be read.
 
-## Key Strategies for ATS Optimization
+So use each for what it is good at:
 
-### 1. Stick to Simple, Clean Formatting
+- **Uploading to a job site or application form:** use "Download ATS version".
+- **Emailing a person or printing for an interview:** either is fine.
 
-The number one reason qualified candidates fail the ATS test is over-formatting. While a beautifully designed, multi-column resume might look great to a human, it often scrambles the text when parsed by an ATS.
+## Check your own resume in 30 seconds
 
-- **Avoid Columns and Tables:** ATS algorithms read left to right, top to bottom. Columns confuse the parser, causing your experience and dates to jumble together.
-- **Use Standard Fonts:** Stick to professional, widely recognized fonts like Arial, Calibri, Garamond, or Helvetica.
-- **No Images or Graphics:** ATS cannot read text embedded in images, charts, or graphs.
-- **Standard Section Headers:** Use conventional headers like "Work Experience," "Education," and "Skills." Do not use creative alternatives like "My Professional Journey," as the ATS won't recognize them.
+This works for a PDF from any program:
 
-*Tip: You can use our [free Resume Builder](/tools/resume-builder) to generate a clean, single-column PDF that is perfectly optimized for both ATS parsers and human readers.*
+1. Open the PDF and press **Ctrl+A** (Cmd+A on a Mac), then copy.
+2. Paste into a plain text editor.
+3. Read what comes out.
 
-### 2. Tailor Your Keywords
+If nothing appears, the file is a picture. If the text is there but dates, employers and job titles are mixed together, a parser is likely to mix them up as well. Side-by-side columns are the usual cause.
 
-An ATS ranks your resume based on how well it matches the job description.
+## Layout that survives being read by software
 
-- **Mirror the Job Posting:** Identify the hard skills, software, and certifications mentioned in the job description and ensure they appear in your resume exactly as written.
-- **Use Both Acronyms and Spelled-Out Terms:** For example, include both "Search Engine Optimization" and "(SEO)". You never know which version the recruiter programmed the ATS to look for.
-- **Context Matters:** Don't just list keywords in a vacuum. Incorporate them naturally into your bullet points to show how you applied those skills.
+- Use one column.
+- Use ordinary headings: Work Experience, Education, Skills.
+- Put contact details in the body of the page, not in a header or footer area.
+- Write skill levels as words. A row of dots or a progress bar carries no meaning in text.
+- List your most recent job first, with month and year.
 
-### 3. Chronological Order is King
+## Wording
 
-Most ATS platforms are programmed to look for reverse-chronological work experience. They expect to see your current or most recent job first, followed by the previous one, and so on. Functional resumes (which group experience by skill rather than chronological work history) often confuse the parser and lead to rejection.
+Recruiters search these systems much as you search your email. If the advert says "accounts payable" and your resume says only "invoice processing", a search for the first will miss you. Use the advert's own terms where they are honestly true of you, and include both the short and long form of a qualification at least once, such as "Certified Public Accountant (CPA)".
 
-### 4. Save in the Correct Format
+Do not paste in hidden white text or a block of keywords. It appears as soon as someone looks at the extracted text.
 
-Always follow the instructions on the application portal. If they ask for a PDF, upload a PDF. If they ask for a Word document (.docx), upload a Word document. 
+## A limitation of our ATS download
 
-While PDFs are generally preferred because they preserve formatting perfectly across all devices, ensure you are generating a "text-based PDF" (like the ones generated by our tool) rather than an "image-based PDF" (like a scanned document), as the latter cannot be parsed.
+Our ATS version uses a font built into every PDF reader. That keeps the file small, but the font covers only Western European letters. Names such as José Müller come out correctly. Names and text in Polish, Turkish, Cyrillic, Arabic, Urdu, Chinese and many other scripts do not. If that affects you, write your resume in Word or Google Docs and export a PDF from there, then run the copy-and-paste check above.
 
-## The Human Element
+## PDF or Word?
 
-While optimizing for the algorithm is crucial, remember that the ultimate goal is to impress the human recruiter on the other side. 
-
-Your bullet points should still focus on quantifiable achievements and impact. Once you pass the ATS, your resume needs to tell a compelling story of why you are the best fit for the role. By combining ATS-friendly formatting with powerful, achievement-driven content, you maximize your chances of turning that application into an interview.
+Send whichever format the employer asks for. If they do not say, a PDF that passes the copy-and-paste check is a safe choice, because the layout will not shift on their computer.
     `,
-    author: "Toolzaply Team",
-    date: "2024-03-01",
+    author: "Pen Technologies",
+    date: "2026-06-04",
+    updated: "2026-12-25",
     category: "Career",
-    readTime: "5 min read",
-    keywords: ["resume optimization", "ATS friendly", "career advice", "job application", "resume builder"],
+    readTime: "3 min read",
+    keywords: ["ats resume", "ats friendly resume", "resume pdf text", "resume format", "job application"],
     slug: "optimize-resume-for-ats"
   },
   {
@@ -1048,8 +371,6 @@ Your bullet points should still focus on quantifiable achievements and impact. O
     description: "A practical guide for front-end developers on how to apply color theory using modern CSS and Tailwind gradients.",
     excerpt: "Beautiful UI design isn't just about picking colors you like; it's about understanding the psychology and mathematics behind color harmony.",
     content: `
-# The Developer's Guide to Color Theory and CSS Gradients
-
 For many front-end developers, styling a user interface can feel like guesswork. While logic and structure dictate the HTML and JavaScript, selecting the right colors often feels entirely subjective. However, beautiful UI design isn't just about picking colors you like—it's based on the mathematical principles of color theory.
 
 Understanding these fundamentals, combined with modern CSS techniques, can elevate your web applications from "functional" to "stunning."
@@ -1073,7 +394,7 @@ When designing an interface, you need a color scheme that looks intentional. Her
 2. **Analogous:** Choosing 2-3 colors that sit next to each other on the color wheel (e.g., blue, blue-purple, and purple). This feels natural and visually relaxing.
 3. **Complementary:** Using colors that are opposite each other on the color wheel (e.g., blue and orange). This creates high contrast and is perfect for making Call-To-Action (CTA) buttons pop against a muted background.
 
-*Need help generating these? Our [Color Tools Suite](/tools/color-tools) provides instant HEX, RGB, and HSL conversions alongside curated color palettes.*
+*Need help generating these? Our [Color Tools Suite](/tools/color-tools) converts HEX to RGB and HSL and builds palettes from the color you choose.*
 
 ## The Magic of CSS Gradients
 
@@ -1112,8 +433,9 @@ Tailwind's curated color palette ensures that transitioning between their defaul
 
 By combining the logic of color theory with the power of modern CSS, you can build interfaces that aren't just functional, but visually exceptional.
     `,
-    author: "Toolzaply Team",
-    date: "2024-03-05",
+    author: "Pen Technologies",
+    date: "2026-06-04",
+    updated: "2026-12-25",
     category: "Web Development",
     readTime: "6 min read",
     keywords: ["color theory", "CSS gradients", "Tailwind CSS", "web design", "frontend development"],
@@ -1125,11 +447,9 @@ By combining the logic of color theory with the power of modern CSS, you can bui
     description: "Explore why generating realistic fake data is essential for modern software development, testing, and privacy compliance.",
     excerpt: "Testing applications with real user data is a massive security risk. Learn why synthetic data generation is the gold standard for modern QA.",
     content: `
-# Why Fake Data Generation is Crucial for Software Testing
-
 In the lifecycle of software development, testing is the bridge between a working prototype and a production-ready application. But a critical question often arises: *What data do we use to test the system?*
 
-Historically, developers would clone production databases to use in staging environments. Today, due to strict privacy regulations like GDPR and CCPA, using real user data for testing is not only a massive security risk—it's often illegal. This is where fake (or synthetic) data generation becomes essential.
+Historically, developers would clone production databases to use in staging environments. Today, due to strict privacy regulations like GDPR and CCPA, using real user data for testing is not only a security risk—it can also break the law. This is where fake (or synthetic) data generation becomes essential.
 
 ## The Problem with Production Data
 
@@ -1146,13 +466,13 @@ Synthetic data generation involves creating artificial data that mimics the stat
 ### Benefits of Using Fake Data
 
 #### 1. Absolute Privacy Compliance
-When your testing database is filled with names like "John Doe" generated alongside mathematically valid but entirely fake credit card numbers, you completely eliminate the risk of a PII breach during development.
+When your testing database is filled with invented names, addresses and emails, there is no real customer data in that database to leak.
 
 #### 2. Comprehensive Edge Case Testing
-With a robust [Fake Data Generator](/tools/fake-data-generator), you can explicitly request data that triggers edge cases. Need to test how your UI handles a 50-character last name? Or an email address with special characters? Fake data allows you to generate these specific scenarios on demand.
+Random data turns up ordinary variety, such as long street names and apostrophes in surnames. It will not reliably produce the extremes, so add those by hand: a 50-character last name, an empty optional field, an email address with a plus sign. Our [Fake Data Generator](/tools/fake-data-generator) accepts a seed, so you can recreate the same records whenever a test fails.
 
 #### 3. Volume and Load Testing
-To ensure your database queries and UI components remain performant at scale, you need to test them with millions of rows of data. Generating 100,000 realistic user profiles synthetically is vastly faster and safer than trying to scrape or anonymize existing datasets.
+To ensure your database queries and UI components remain performant at scale, you need to test them with millions of rows of data. For that, use a script with a library such as Faker. Our browser tool makes up to 100 records at a time, which suits forms, demos and small fixtures rather than load tests.
 
 ## How to Generate Good Fake Data
 
@@ -1160,17 +480,18 @@ Good synthetic data isn't just random strings of characters; it needs to be sema
 
 - **Names and Addresses:** Should look like real geographical locations.
 - **Emails:** Should have valid formats (e.g., \`name@example.com\`).
-- **UUIDs and Hashes:** Should follow strict cryptographic formatting.
+- **UUIDs and hashes:** Should have the right length and characters.
 - **Dates:** Should be logically bounded (e.g., birth dates shouldn't be in the future).
 
 When building or testing a new feature, developers can utilize tools that generate JSON or CSV outputs of this structured mock data to immediately populate their local databases or mock their API endpoints.
 
 ## Conclusion
 
-As privacy regulations tighten and security threats evolve, the days of developing against production data are over. Embracing fake data generation is a fundamental best practice for modern software engineering teams. It protects your users, complies with the law, and ultimately results in more resilient, thoroughly tested applications.
+As privacy regulations tighten and security threats evolve, the days of developing against production data are over. Embracing fake data generation is a fundamental best practice for modern software engineering teams. It keeps real customers out of your test systems and gives you data you can safely share with the whole team.
     `,
-    author: "Toolzaply Team",
-    date: "2024-03-10",
+    author: "Pen Technologies",
+    date: "2026-06-04",
+    updated: "2026-12-25",
     category: "Software Engineering",
     readTime: "4 min read",
     keywords: ["fake data", "software testing", "QA", "data privacy", "synthetic data"],
@@ -1182,8 +503,6 @@ As privacy regulations tighten and security threats evolve, the days of developi
     description: "A comprehensive guide to understanding and utilizing Markdown for efficient writing, documentation, and content creation.",
     excerpt: "Markdown is the undisputed standard for writing on the web. Learn the syntax that powers GitHub, Reddit, and modern technical documentation.",
     content: `
-# Mastering Markdown: The Ultimate Guide for Writers and Developers
-
 If you write content for the web—whether you're a developer documenting code, a blogger writing articles, or a project manager drafting specs—you need to know Markdown. 
 
 Created in 2004 by John Gruber, Markdown is a lightweight markup language with plain-text formatting syntax. Its goal was simple: make it easy to write and read text that easily converts to structurally valid HTML. Today, it is the undisputed standard for web writing.
@@ -1237,7 +556,7 @@ Links use brackets for the text and parentheses for the URL. Images are exactly 
 
 ### Code
 Use backticks for inline code, and triple backticks for code blocks.
-\`\`\`markdown
+\`\`\`\`markdown
 To install the package, run \`npm install\`.
 
     \`\`\`javascript
@@ -1245,7 +564,7 @@ To install the package, run \`npm install\`.
       console.log("Hello, world!");
     }
     \`\`\`
-\`\`\`
+\`\`\`\`
 
 ## Advanced Flavors
 
@@ -1263,8 +582,9 @@ While you can write Markdown in Notepad, using a dedicated editor provides synta
 
 Markdown strikes the perfect balance between the simplicity of plain text and the structural power of HTML. By spending 10 minutes learning the basic syntax, you can drastically increase your writing speed and ensure your documentation is clean, readable, and perfectly formatted for the web.
     `,
-    author: "Toolzaply Team",
-    date: "2024-03-15",
+    author: "Pen Technologies",
+    date: "2026-06-04",
+    updated: "2026-12-25",
     category: "Productivity",
     readTime: "5 min read",
     keywords: ["markdown", "writing", "documentation", "web formatting", "github flavored markdown"],
@@ -1276,8 +596,6 @@ Markdown strikes the perfect balance between the simplicity of plain text and th
     description: "Actionable tips and ergonomic advice to increase your WPM (Words Per Minute) and reduce typing errors.",
     excerpt: "Typing is the fundamental bottleneck of digital productivity. Learn the proven techniques to type faster, reduce errors, and save hours every week.",
     content: `
-# How to Improve Your Typing Speed and Accuracy in 30 Days
-
 In an era where almost all professional communication and work happens on a computer, your keyboard is your primary tool. Yet, millions of professionals still rely on the "hunt-and-peck" method, severely bottlenecking their productivity.
 
 If you type at 40 Words Per Minute (WPM) and you write for just two hours a day, doubling your speed to 80 WPM would give you back an entire hour every single day. That's 250 hours a year. 
@@ -1322,8 +640,8 @@ Incorporate short typing tests into your daily routine. Do one 60-second test be
 
 Improving your typing speed is one of the highest-ROI investments you can make in your digital career. By committing to proper touch-typing technique, prioritizing accuracy, and practicing for just 15 minutes a day, you can break past your current plateau and unlock a new level of daily productivity.
     `,
-    author: "Toolzaply Team",
-    date: "2024-03-20",
+    author: "Pen Technologies",
+    date: "2026-06-04",
     category: "Productivity",
     readTime: "5 min read",
     keywords: ["typing speed", "WPM", "touch typing", "productivity", "accuracy"],
@@ -1335,8 +653,6 @@ Improving your typing speed is one of the highest-ROI investments you can make i
     description: "Learn everything about converting images to PDF format — when to do it, the best settings to use, and common pitfalls to avoid for professional results.",
     excerpt: "Converting images to PDF is one of the most common document tasks, yet many people don't know how to do it correctly. This guide covers everything you need to know.",
     content: `
-# How to Convert Images to PDF: A Complete Step-by-Step Guide
-
 Converting images to PDF is one of the most frequently performed digital tasks, yet it's often done incorrectly, leading to bloated files, poor quality, or images that don't display properly. Whether you're compiling a photo report, submitting scanned documents, or creating a professional portfolio, understanding how to convert images to PDF properly will save you time and produce better results every time.
 
 ## Why Convert Images to PDF?
@@ -1345,7 +661,7 @@ Before diving into the how, it's worth understanding the why. PDFs offer signifi
 
 - **Universal compatibility:** A PDF displays identically on Windows, macOS, iOS, and Android. An image might render differently depending on the viewer.
 - **Multi-page support:** You can combine dozens of images into a single, organized document. Sending 30 separate JPEGs to a client is unprofessional; a single, well-organized PDF is not.
-- **Smaller file sizes:** A properly compressed PDF containing images can be significantly smaller than the sum of its individual source files, making it easier to email or share.
+- **One attachment:** The PDF is about as large as the images inside it, so compress large photos first if you plan to email it.
 - **Print-ready format:** PDFs preserve exact dimensions and resolution, making them the standard format for professional printing.
 - **Non-editable presentation:** Unlike Word documents, PDFs are not easily modified, making them appropriate for contracts, reports, and formal submissions.
 
@@ -1401,8 +717,9 @@ Converting images to PDF is a straightforward task when approached methodically.
 
 Ready to convert? Try our free [Image to PDF Converter](/tools/image-to-pdf) — it runs entirely in your browser with no uploads required.
     `,
-    author: "Toolzaply Team",
-    date: "2024-04-01",
+    author: "Pen Technologies",
+    date: "2026-06-18",
+    updated: "2026-12-25",
     category: "Tutorials",
     readTime: "7 min read",
     keywords: ["image to pdf", "convert images to pdf", "jpg to pdf", "png to pdf", "pdf conversion guide"],
@@ -1414,8 +731,6 @@ Ready to convert? Try our free [Image to PDF Converter](/tools/image-to-pdf) —
     description: "A practical guide for designers and developers explaining the difference between HEX, RGB, RGBA, HSL, and HSLA color formats and when to use each one.",
     excerpt: "Every designer and developer needs to understand color formats. HEX, RGB, and HSL each have specific strengths. Here's when to use which one.",
     content: `
-# Understanding Color Formats: HEX, RGB, HSL, and When to Use Each
-
 If you've ever looked at a color picker and seen multiple formats — #3b82f6, rgb(59, 130, 246), hsl(217, 91%, 60%) — and wondered which one to use, you're not alone. These are simply different ways of representing the exact same color, but each format has specific strengths that make it better suited for certain tasks.
 
 ## The Basics: What Is a Color Format?
@@ -1500,12 +815,13 @@ Use HSL when you are **creating or manipulating colors** rather than referencing
 
 ## Quick Conversions with Color Tools
 
-Manually converting between color formats is tedious. Our free [Color Tools](/tools/color-tools) suite allows you to enter any color in any format and instantly see its equivalent in all other formats. You can also use it to browse curated palettes, generate gradients, and explore color harmonies — all without leaving your browser.
+Manually converting between color formats is tedious. Our free [Color Tools](/tools/color-tools) suite lets you enter a HEX color and see its RGB, HSL and CMYK equivalents. You can also build palettes from it, generate gradients, and check contrast — all without leaving your browser.
 
 Understanding these formats is the foundation of working confidently with color on the web. Once you know when to reach for HEX vs HSL, you'll spend less time fighting your tools and more time designing.
     `,
-    author: "Toolzaply Team",
-    date: "2024-04-10",
+    author: "Pen Technologies",
+    date: "2026-06-18",
+    updated: "2026-12-25",
     category: "Web Development",
     readTime: "6 min read",
     keywords: ["hex color", "rgb color", "hsl color", "color formats", "web design", "css colors"],
@@ -1517,8 +833,6 @@ Understanding these formats is the foundation of working confidently with color 
     description: "A deep dive into QR code technology — how they store and encode data, error correction, and practical applications across industries.",
     excerpt: "QR codes are everywhere, yet most people have no idea how they actually work. Understanding the technology helps you use it more effectively.",
     content: `
-# QR Codes Explained: How They Work and Real-World Use Cases
-
 Walk into any restaurant, museum, or retail store and you'll see them — those black-and-white square patterns that your phone can scan in a fraction of a second. QR codes have become ubiquitous in modern life, yet very few people understand the remarkable technology hiding behind those pixelated squares. Understanding how QR codes work not only satisfies intellectual curiosity, but it helps you make smarter decisions when creating and deploying them.
 
 ## A Brief History
@@ -1537,7 +851,7 @@ A QR code is essentially a grid of black and white modules (squares) arranged in
 
 **Timing Patterns:** Alternating black and white lines that tell the scanner the size of each module in the grid.
 
-**Data Modules:** The bulk of the code — the actual encoded information. Data is stored using binary encoding (0 for white, 1 for black), and the bits are packed into groups following a specific reading pattern that spirals through the code.
+**Data Modules:** The bulk of the code — the actual encoded information. Data is stored using binary encoding (0 for white, 1 for black), and the bits are packed into groups following a zigzag path of two-module-wide columns, starting from the bottom-right corner.
 
 **Error Correction Modules:** A significant portion of a QR code's area is dedicated not to the data itself, but to error correction codes based on Reed-Solomon mathematics — the same algorithm used in CDs and DVDs. This is why you can scan a QR code even if part of it is damaged, dirty, or obscured.
 
@@ -1566,6 +880,21 @@ At maximum capacity (Version 40, Low error correction), a QR code can store:
 
 For practical purposes, shorter data produces simpler codes that are faster to scan and work at smaller sizes.
 
+### How much difference does a short link make?
+
+We generated codes with our own tool's encoder and counted the modules along each side. Fewer modules means bigger squares at the same printed size.
+
+| Content | Length | Level L | Level M | Level Q | Level H |
+|---|---|---|---|---|---|
+| Home page link | 21 characters | 25 | 25 | 29 | 29 |
+| Same link in capitals | 21 characters | 21 | 25 | 25 | 29 |
+| Link with one tracking tag | 53 characters | 29 | 33 | 37 | 41 |
+| Link with four tracking tags | 125 characters | 41 | 49 | 53 | 61 |
+
+Printed 2 cm wide at level M, the home page link has squares of 0.8 mm. The link with four tracking tags has squares of about 0.4 mm, which is much harder for a phone to read from a distance.
+
+The capitals row is a useful trick. QR codes have a compact mode for capital letters and digits, so a link typed in capitals can need a smaller code. Only do this for the domain name, because the rest of a link may be case-sensitive.
+
 ## Real-World Applications
 
 QR codes are used across virtually every industry:
@@ -1580,7 +909,7 @@ QR codes are used across virtually every industry:
 
 **Payments:** WeChat Pay, Alipay, and similar systems use QR codes for peer-to-peer and retail payments. The user displays a QR code generated on their phone; the merchant scans it.
 
-**Event Ticketing:** Concert and flight tickets are now almost universally QR codes. They can be revoked, transferred, and verified digitally, eliminating fraud.
+**Event Ticketing:** Many concert and transport tickets use QR codes, because staff can check and cancel them digitally. Not every square code is a QR code, though: airline boarding passes on phones often use a similar format called Aztec.
 
 **Authentication:** Many two-factor authentication apps like Google Authenticator use QR codes to share secret keys securely during account setup.
 
@@ -1596,8 +925,9 @@ QR codes are used across virtually every industry:
 
 Ready to create your own? Our free [QR Code Generator](/tools/qr-tools) creates high-quality, immediately downloadable QR codes in your browser — no account required.
     `,
-    author: "Toolzaply Team",
-    date: "2024-04-20",
+    author: "Pen Technologies",
+    date: "2026-06-18",
+    updated: "2026-12-25",
     category: "Technology",
     readTime: "7 min read",
     keywords: ["QR code", "how QR codes work", "QR code generator", "QR code technology", "quick response code"],
@@ -1609,8 +939,6 @@ Ready to create your own? Our free [QR Code Generator](/tools/qr-tools) creates 
     description: "A practical guide to the world's major measurement systems, explaining how unit conversions work, common mistakes, and tips for getting accurate results every time.",
     excerpt: "Unit conversion errors have caused real disasters — from NASA spacecraft to medication overdoses. Understanding how measurement systems work prevents costly mistakes.",
     content: `
-# The Complete Guide to Unit Conversion: From Metric to Imperial and Beyond
-
 In 1999, NASA lost the Mars Climate Orbiter — a $327 million spacecraft — because one engineering team sent thruster data in pound-force seconds while another expected Newton-seconds. The two measurement systems differ by a factor of 4.45. A simple unit conversion error destroyed years of work and hundreds of millions of dollars.
 
 Unit conversion errors are more common than most people realize, and the consequences range from recipe disasters to medical emergencies. Understanding how measurement systems work — and how to convert between them accurately — is a fundamental life skill.
@@ -1637,7 +965,7 @@ The result is a system full of irregular conversion factors:
 - 12 inches in a foot
 - 3 feet in a yard
 - 1,760 yards in a mile
-- 8 pints in a gallon (US) but 8 pints ≠ 1 US gallon in UK pints (they're different volumes)
+- 8 pints in a gallon, but a UK pint (568 mL) is larger than a US pint (473 mL), so the gallons differ too
 
 These irregular factors make mental arithmetic difficult and create significant opportunities for error — especially when mixing Imperial and metric values in the same calculation.
 
@@ -1708,8 +1036,9 @@ For quick, reliable conversions across length, weight, temperature, speed, area,
 
 Whether you're an engineer verifying calculations, a traveler navigating an unfamiliar measurement system, or a home cook adapting a recipe, accurate unit conversion is a skill that saves time, money, and — as history has shown — occasionally spacecraft.
     `,
-    author: "Toolzaply Team",
-    date: "2024-05-01",
+    author: "Pen Technologies",
+    date: "2026-06-18",
+    updated: "2026-12-25",
     category: "Education",
     readTime: "8 min read",
     keywords: ["unit conversion", "metric to imperial", "measurement systems", "convert units", "kg to lbs", "celsius to fahrenheit"],

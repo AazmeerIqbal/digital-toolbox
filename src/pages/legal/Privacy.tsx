@@ -46,7 +46,7 @@ const Privacy = () => {
               </p>
               <p className="text-sm text-muted-foreground mt-2">
                 Effective date: <strong>June 1, 2025</strong> &nbsp;|&nbsp; Last updated:{" "}
-                <strong>June 10, 2025</strong>
+                <strong>December 25, 2026</strong>
               </p>
             </div>
 
@@ -67,13 +67,10 @@ const Privacy = () => {
                   </p>
                   <p className="text-muted-foreground">
                     <strong>No Data Storage:</strong> We do not store, save, or have access to any
-                    files or content you process using our tools. Everything happens locally on your
-                    computer and is automatically cleared when you close the browser or navigate
-                    away.
+                    files or content you process using our tools. Everything happens locally on your device.
                   </p>
                   <p className="text-muted-foreground">
-                    <strong>Temporary Browser Storage:</strong> Some tools (such as the Markdown
-                    Editor) use your browser's <code>localStorage</code> to save work-in-progress
+                    <strong>Temporary Browser Storage:</strong> The Markdown Editor and Resume Builder use your browser's <code>localStorage</code> to save work-in-progress
                     content between sessions. This data stays entirely on your device and can be
                     cleared at any time via your browser settings.
                   </p>
@@ -90,20 +87,12 @@ const Privacy = () => {
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <p className="text-muted-foreground">
-                    <strong>No Personal Data:</strong> We do not collect names, email addresses,
-                    phone numbers, or any other personally identifiable information. No account
-                    registration is required to use our tools.
-                  </p>
-                  <p className="text-muted-foreground">
-                    <strong>Anonymous Analytics:</strong> We may use privacy-respecting analytics
-                    to understand aggregate usage patterns (e.g., which tools are most popular).
-                    This data is fully anonymised and cannot be traced back to an individual user.
+                    <strong>No Accounts:</strong> You can use every tool without registering or giving us your name, email address or phone number. If you email us, we receive your address and whatever you write.
                   </p>
                   <p className="text-muted-foreground">
                     <strong>Server Logs:</strong> Standard web server logs automatically record
                     basic technical data such as IP addresses, browser type, referring URLs, and
-                    page access times. These logs are used solely for security and performance
-                    monitoring and are retained for no longer than 30 days.
+                    page access times. Our hosting provider, Vercel, handles these logs under its own privacy and retention policies.
                   </p>
                 </CardContent>
               </Card>
@@ -138,8 +127,7 @@ const Privacy = () => {
                       </h4>
                       <p className="text-sm text-muted-foreground">
                         We display advertisements via <strong>Google AdSense</strong>. Google may
-                        use cookies (including the <code>_ga</code>, <code>IDE</code>, and{" "}
-                        <code>NID</code> cookies) to show you personalised ads based on your
+                        use cookies (including the <code>IDE</code> and <code>NID</code> cookies) to show you personalised ads based on your
                         browsing history and interests. These cookies are set by Google's domains
                         and are governed by{" "}
                         <a
@@ -152,13 +140,6 @@ const Privacy = () => {
                           <ExternalLink className="h-3 w-3" />
                         </a>
                         .
-                      </p>
-                    </div>
-                    <div className="p-4 bg-muted/40 rounded-lg">
-                      <h4 className="font-semibold text-foreground mb-1">Analytics Cookies</h4>
-                      <p className="text-sm text-muted-foreground">
-                        We may use analytics cookies to collect aggregate data about site traffic
-                        and usage. All data is anonymised before processing.
                       </p>
                     </div>
                   </div>
@@ -237,7 +218,7 @@ const Privacy = () => {
                     </li>
                     <li>
                       <strong>Right to Erasure:</strong> You may request deletion of any personal
-                      data we hold. Server logs are automatically purged after 30 days.
+                      data we hold.
                     </li>
                     <li>
                       <strong>Right to Object:</strong> You may opt out of personalised
@@ -274,8 +255,7 @@ const Privacy = () => {
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <p className="text-muted-foreground">
-                    Since we don't collect or store personal data, there is no personal information
-                    to access, modify, or delete on our end. You maintain complete control over
+                    We do not hold the files or text you use in our tools, so there is nothing of that kind for us to access, change or delete. You maintain complete control over
                     any data you process using our tools.
                   </p>
                   <p className="text-muted-foreground">
@@ -297,8 +277,7 @@ const Privacy = () => {
                     Our website is served over HTTPS (TLS encryption) to protect data in transit.
                     All tool processing happens client-side, meaning your data is inherently more
                     secure than cloud-based alternatives where files are uploaded to remote
-                    servers. We apply standard security practices including regular dependency
-                    updates and Content Security Policy headers.
+                    servers. 
                   </p>
                 </CardContent>
               </Card>
@@ -315,7 +294,7 @@ const Privacy = () => {
                     <a href="/contact" className="text-primary hover:underline">
                       Contact page
                     </a>
-                    . We aim to respond within 48 hours.
+                    .
                   </p>
                 </CardContent>
               </Card>

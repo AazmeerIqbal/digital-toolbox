@@ -1,6 +1,7 @@
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { ArrowRight, Sparkles } from "lucide-react";
+import { tools } from "@/data/tools";
 
 export const Hero = () => {
   return (
@@ -91,7 +92,7 @@ export const Hero = () => {
             className="mt-16 grid grid-cols-1 md:grid-cols-3 gap-8 max-w-2xl mx-auto"
           >
             <div className="text-center">
-              <div className="text-3xl font-bold text-primary mb-2">13+</div>
+              <div className="text-3xl font-bold text-primary mb-2">{tools.length}</div>
               <div className="text-muted-foreground">Tools Available</div>
             </div>
             <div className="text-center">

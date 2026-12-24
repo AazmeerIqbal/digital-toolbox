@@ -15,6 +15,7 @@ import { toolGuides } from "../src/data/tool-guides";
 import { blogs } from "../src/data/blogs";
 import { faqItems } from "../src/data/faq";
 import { seoConfigs, siteConfig } from "../src/lib/seo-config";
+import { formatBlogDate } from "../src/lib/blog-date";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DIST = join(__dirname, "..", "dist");
@@ -202,15 +203,6 @@ for (const tool of tools) {
     <h1>${esc(tool.title)}</h1>
     <p>${esc(tool.description)}. Free, instant, no registration required, and your files never leave your device — all processing happens locally in your web browser.</p>
     
-    <section>
-      <h2>Why Use Toolzaply's ${esc(tool.title)}?</h2>
-      <ul>
-        <li><strong>100% Client-Side Privacy:</strong> Your documents and images are never uploaded to any remote server.</li>
-        <li><strong>Instant Processing:</strong> Zero upload and download queue times — native JavaScript processing runs directly in your browser tab.</li>
-        <li><strong>Completely Free:</strong> No subscriptions, no hidden watermarks, and no usage limits.</li>
-        <li><strong>Cross-Platform:</strong> Works seamlessly on Windows, macOS, Linux, iOS, and Android.</li>
-      </ul>
-    </section>
 
     ${guideHtml}
     ${toolFaqHtml}
@@ -244,13 +236,13 @@ routes.push({
     <p>Practical guides and tutorials to help you get the most out of digital tools — from PDF
     management and image optimization to productivity techniques and typing skills.</p>
     ${[...blogs]
-      .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+      .sort((a, b) => (b.updated ?? b.date).localeCompare(a.updated ?? a.date))
       .map(
         (b) => `
     <article>
       <h2><a href="/blog/${b.slug}">${esc(b.title)}</a></h2>
       <p>${esc(b.excerpt)}</p>
-      <p><small>${esc(b.category)} · ${esc(b.date)} · ${esc(b.readTime)}</small></p>
+      <p><small>${esc(b.category)} · ${formatBlogDate(b.date)} · ${esc(b.readTime)}</small></p>
     </article>`
       )
       .join("\n")}
@@ -271,14 +263,16 @@ for (const blog of blogs) {
       headline: blog.title,
       description: blog.description,
       datePublished: blog.date,
-      author: { "@type": "Organization", name: blog.author || "Toolzaply" },
+      dateModified: blog.updated ?? blog.date,
+      author: { "@type": "Organization", name: blog.author, url: siteConfig.company.url },
       publisher: { "@type": "Organization", name: "Toolzaply", url: siteConfig.url },
       mainEntityOfPage: `${siteConfig.url}/blog/${blog.slug}`,
     },
     body: page(`
     <article>
+      <h1>${esc(blog.title)}</h1>
+      <p><small>By <a href="/about">${esc(blog.author)}</a> · Published ${formatBlogDate(blog.date)}${blog.updated ? ` · Updated ${formatBlogDate(blog.updated)}` : ""} · ${esc(blog.category)} · ${esc(blog.readTime)}</small></p>
       ${contentHtml}
-      <p><small>Published ${esc(blog.date)} · ${esc(blog.category)} · ${esc(blog.readTime)}</small></p>
     </article>
     <p><a href="/blog">← All articles</a></p>
   `),
@@ -309,7 +303,7 @@ routes.push({
     </section>
     <section>
       <h2>Still Have Questions?</h2>
-      <p>Can't find the answer you're looking for? Reach out to us at <a href="/contact">our contact page</a> or email <a href="mailto:support@toolzaply.com">support@toolzaply.com</a>.</p>
+      <p>Can't find the answer you're looking for? Reach out to us at <a href="/contact">our contact page</a> or email <a href="mailto:info@pen-technologies.com">info@pen-technologies.com</a>.</p>
     </section>
   `),
 });
@@ -332,6 +326,9 @@ routes.push({
     <h2>Privacy by Design: Zero Uploads</h2>
     <p>Privacy is the architectural foundation of Toolzaply. Every single tool on this platform processes your data entirely within your web browser using client-side JavaScript and modern Web APIs (Canvas, Web Workers, Typed Arrays).</p>
     <p>This means your files, documents, images, and personal data are <strong>never uploaded to our servers</strong>, never stored in the cloud, and never visible to us or any third party. You retain complete custody and control over your data at all times.</p>
+
+    <h2>Who Runs Toolzaply</h2>
+    <p>Toolzaply is built and run by <a href="${siteConfig.company.url}">${esc(siteConfig.company.name)}</a>. We make the tools, write the articles and answer the email. You can reach us at <a href="mailto:info@pen-technologies.com">info@pen-technologies.com</a>.</p>
 
     <h2>Our Story</h2>
     <p>Toolzaply was born out of a simple frustration: many online conversion and editing websites demand sign-ups, watermark user downloads, or transmit private files to remote servers without clear retention policies. Professionals and everyday users working with sensitive documents shouldn't have to sacrifice their privacy for convenience.</p>
@@ -366,21 +363,21 @@ routes.push({
   structuredData: privacySeo?.structuredData,
   body: page(`
     <h1>Privacy Policy — Toolzaply</h1>
-    <p><em>Effective Date: June 1, 2025 | Last Updated: June 10, 2025</em></p>
+    <p><em>Effective Date: June 1, 2025 | Last Updated: December 25, 2026</em></p>
     <p>Toolzaply is designed around a fundamental principle: <strong>your files and private data never leave your device.</strong> All tools execute locally in your web browser. We do not receive, store, or have access to any documents or images you process.</p>
 
     <h2>1. Data Processing &amp; Storage</h2>
     <p><strong>Local Client-Side Processing:</strong> When you convert a file, compress an image, or format text, the processing is performed entirely by JavaScript running on your computer or phone. No file data is transmitted across the internet to our servers.</p>
     <p><strong>No File Retention:</strong> Because we never receive your files, we do not store, copy, or retain any user content.</p>
-    <p><strong>Browser LocalStorage:</strong> Some tools (such as the Markdown Editor) save your work-in-progress drafts to your browser's local storage (<code>localStorage</code>) so your work is preserved across refreshes. This data remains strictly on your device and can be cleared via browser settings at any time.</p>
+    <p><strong>Browser LocalStorage:</strong> The Markdown Editor and Resume Builder save your work-in-progress drafts to your browser's local storage (<code>localStorage</code>) so your work is preserved across refreshes. This data remains strictly on your device and can be cleared via browser settings at any time.</p>
 
     <h2>2. Information We Collect</h2>
     <p><strong>No Account or Personal Data:</strong> We do not require accounts, logins, names, email addresses, or phone numbers to use any of our tools.</p>
-    <p><strong>Anonymous Server Logs:</strong> Standard web server logs record basic network details (such as IP addresses, browser types, requesting URLs, and timestamps) for security monitoring and abuse prevention. Server logs are automatically purged after 30 days.</p>
+    <p><strong>Anonymous Server Logs:</strong> Standard web server logs record basic network details (such as IP addresses, browser types, requesting URLs, and timestamps) for security monitoring and abuse prevention. Our hosting provider, Vercel, handles these logs under its own privacy and retention policies.</p>
 
     <h2>3. Advertising &amp; Cookie Policy (Google AdSense)</h2>
     <p>Toolzaply is supported by advertising to keep our tools free for everyone. We partner with <strong>Google AdSense</strong> to display advertisements.</p>
-    <p>Google and its advertising partners use cookies (such as <code>_ga</code>, <code>IDE</code>, <code>NID</code>, and DoubleClick cookies) and device identifiers to serve relevant ads based on prior visits to our website and other websites across the internet.</p>
+    <p>Google and its advertising partners use cookies (such as <code>IDE</code>, <code>NID</code>, and DoubleClick cookies) and device identifiers to serve relevant ads based on prior visits to our website and other websites across the internet.</p>
     <p>You can learn more about how Google handles advertising data by reviewing <a href="https://policies.google.com/technologies/ads" target="_blank" rel="noopener noreferrer">Google's Advertising Policies</a>.</p>
     <p><strong>Managing Your Ad Preferences:</strong> You can opt out of personalized advertising at any time by visiting <a href="https://adssettings.google.com" target="_blank" rel="noopener noreferrer">Google Ad Settings</a> or via <a href="https://optout.aboutads.info/" target="_blank" rel="noopener noreferrer">AboutAds.info</a>.</p>
 
@@ -393,7 +390,7 @@ routes.push({
     </ul>
 
     <h2>5. Security &amp; Contact</h2>
-    <p>Our website enforces HTTPS with TLS encryption for all traffic. For privacy questions, requests, or inquiries, please contact us at <a href="mailto:support@toolzaply.com">support@toolzaply.com</a> or visit our <a href="/contact">Contact page</a>.</p>
+    <p>Our website enforces HTTPS with TLS encryption for all traffic. For privacy questions, requests, or inquiries, please contact us at <a href="mailto:info@pen-technologies.com">info@pen-technologies.com</a> or visit our <a href="/contact">Contact page</a>.</p>
   `),
 });
 
@@ -429,7 +426,7 @@ routes.push({
     <p>To the fullest extent permitted by applicable law, Toolzaply shall not be liable for any indirect, incidental, or consequential damages resulting from the use or inability to use our tools.</p>
 
     <h2>5. Governing Law &amp; Contact</h2>
-    <p>These terms are governed by standard applicable legal frameworks. If you have questions about these Terms of Service, please contact us at <a href="/contact">our Contact page</a> or via email at <a href="mailto:support@toolzaply.com">support@toolzaply.com</a>.</p>
+    <p>These terms are governed by standard applicable legal frameworks. If you have questions about these Terms of Service, please contact us at <a href="/contact">our Contact page</a> or via email at <a href="mailto:info@pen-technologies.com">info@pen-technologies.com</a>.</p>
   `),
 });
 
@@ -444,8 +441,8 @@ routes.push({
     <p>We welcome your questions, bug reports, feature suggestions, and feedback regarding any of our free online tools.</p>
 
     <h2>How to Reach Us</h2>
-    <p><strong>Direct Email:</strong> <a href="mailto:support@toolzaply.com">support@toolzaply.com</a></p>
-    <p><strong>Response Time:</strong> We aim to reply to all inquiries within 24 to 48 business hours.</p>
+    <p><strong>Direct Email:</strong> <a href="mailto:info@pen-technologies.com">info@pen-technologies.com</a></p>
+    <p>For a bug report, tell us which tool, browser and file type you used. Please do not attach private documents.</p>
 
     <h2>What We Can Help With</h2>
     <ul>
@@ -549,7 +546,9 @@ for (const route of routes) {
 // index.html with a 200, and index.html is the prerendered HOMEPAGE — so a
 // crawler that does not run JS saw full homepage content, with the homepage
 // canonical, for every typo'd or stale URL. That is a soft-404 farm.
+// AdSense is also removed: Google does not allow ads on pages without content.
 const notFoundHtml = template
+  .replace(/<script async src="https:\/\/pagead2[\s\S]*?<\/script>/, "")
   .replace(/<title>[\s\S]*?<\/title>/, "<title>Page not found — Toolzaply</title>")
   .replace(
     /<meta\s+name="robots"[\s\S]*?\/>/,

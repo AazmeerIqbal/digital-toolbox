@@ -21,7 +21,7 @@ export const toolGuides: Record<string, ToolGuideData> = {
         heading: "Why PDF Is the Universal Standard for Sharing Documents",
         paragraphs: [
           "PDF — Portable Document Format — was invented by Adobe in 1993 with a specific goal: create a document format that looks exactly the same regardless of which computer, operating system, or software opens it. Before PDF existed, sharing documents electronically was a nightmare. A Word document formatted on a Windows machine with Arial fonts would look completely different when opened on a Mac with different fonts installed. Page breaks would shift, tables would collapse, and carefully laid-out resumes would turn into jumbled messes.",
-          "PDF solved this by essentially 'printing' the document into a fixed format. Everything — text, fonts, images, layout — is embedded directly into the PDF file. The reader's computer doesn't need the same fonts or software; it just needs any PDF reader, which is available free on every platform. This is why PDFs became the standard for resumes, legal contracts, academic papers, and any document where appearance matters.",
+          "PDF solved this by essentially 'printing' the document into a fixed format. Text, images and layout are stored in the file, usually along with the fonts. The reader's computer doesn't need the same fonts or software; it just needs any PDF reader, which is available free on every platform. This is why PDFs became the standard for resumes, legal contracts, academic papers, and any document where appearance matters.",
           "A Word .docx file, by contrast, is a living document. It stores text with formatting instructions, but the actual visual rendering depends on the software and fonts available on the computer reading it. This flexibility is great for editing, but terrible for sharing. Converting to PDF locks in the appearance permanently, which is exactly what you want when sharing documents professionally."
         ]
       },
@@ -36,9 +36,10 @@ export const toolGuides: Record<string, ToolGuideData> = {
       {
         heading: "What Gets Preserved (and What Doesn't) in Browser Conversion",
         paragraphs: [
-          "Browser-based Word to PDF conversion using libraries like Mammoth.js is excellent at preserving core document content: headings (H1 through H4), body text, bold, italic, underline, strikethrough, bullet lists, numbered lists, hyperlinks, and tables with basic formatting. For the vast majority of business documents — reports, memos, cover letters, resumes — this covers everything.",
-          "However, some Word-specific features have no direct equivalent in the HTML-to-PDF pipeline used by browser tools. SmartArt diagrams, which are Word's proprietary flowchart/diagram feature, may not render correctly. Embedded charts from Excel are similarly complex. Word Art — the styled text effects — may fall back to plain text. Complex multi-column layouts and text boxes may reflow differently than they appear in Word.",
-          "For documents with heavy use of these advanced features, server-based converters (which run a full copy of LibreOffice) or desktop software like Adobe Acrobat produce better results. But for everyday documents — and this covers 95% of common use cases — browser-based conversion is fast, free, and sufficiently accurate."
+          "This converter draws each page of your document in the browser, then saves each page as a high-resolution image inside the PDF. Fonts, colors, tables, headers, footers and pictures keep their place, and the PDF page matches the size and direction set in Word, so US Letter and landscape pages stay that way.",
+          "The trade-off is that the text in the PDF cannot be selected, searched, copied or read aloud by a screen reader, and links cannot be clicked. That is fine for printing or for sending something to be looked at. If the recipient needs to search the document, or you are uploading a resume to a job site, use File → Save As → PDF in Word, or File → Download → PDF in Google Docs.",
+          "Some Word-specific features are also hard to draw in a browser. SmartArt diagrams, which are Word's proprietary flowchart/diagram feature, may not render correctly. Embedded charts from Excel are similarly complex. Word Art — the styled text effects — may fall back to plain text. Complex multi-column layouts and text boxes may reflow differently than they appear in Word.",
+          "For documents with heavy use of these advanced features, server-based converters (which run a full copy of LibreOffice) or desktop software like Adobe Acrobat produce better results. For letters, reports and forms, check the preview: what you see there is what the PDF will contain."
         ]
       },
       {
@@ -53,15 +54,15 @@ export const toolGuides: Record<string, ToolGuideData> = {
       {
         heading: "Getting the Best Quality Output",
         paragraphs: [
-          "The quality of your Word to PDF conversion depends heavily on how the original Word document is constructed. Documents that use built-in Word styles (Heading 1, Heading 2, Normal, etc.) convert much better than documents where formatting was applied manually. If your document has headings that look like headings visually but are actually just large bold text with no heading style applied, the converter treats them as styled paragraphs rather than semantic headings.",
-          "For the best conversion results, use Word's built-in styles from the Styles panel. Apply 'Heading 1' to your top-level headings, 'Heading 2' for sub-sections, and keep body text as 'Normal.' This ensures headings appear correctly in the PDF, with proper visual hierarchy. It also improves PDF accessibility since screen readers use heading levels to navigate the document.",
+          "The converter uses the fonts installed on your device. If a document uses a font you do not have, the browser substitutes another one, and line and page breaks can move. Opening the preview on the computer where the document was written gives the closest match.",
+          "Page breaks deserve a second look. Browsers lay out text slightly differently from Word, so a paragraph that just fits at the bottom of a page in Word may not fit here. Insert a page break in Word where a new page matters, instead of pressing Enter until the text moves down.",
           "Images embedded in Word documents are included in the .docx ZIP archive and will be extracted and included during conversion. However, very large images may be scaled or quality-reduced depending on the converter. If image quality is critical, verify the preview before downloading."
         ]
       }
     ],
     tips: [
       "Always preview the converted document before downloading the PDF — this lets you spot any formatting issues before sharing",
-      "For the most accurate conversion of complex documents, use Word's built-in heading styles (Heading 1, Heading 2) rather than manually bolded large text",
+      "Convert on the computer where the document was written, so the same fonts are available",
       "If your file is a .doc (old format), open it in Google Docs first and download as .docx — conversion will then work perfectly",
       "For documents with complex layouts, try Google Docs' built-in 'Download as PDF' option as an alternative — it uses the same rendering engine as Chrome",
       "Keep the font choice simple (Arial, Times New Roman, Calibri) to ensure text renders correctly across all PDF readers"
@@ -183,7 +184,7 @@ export const toolGuides: Record<string, ToolGuideData> = {
 
   "pdf-tools": {
     headline: "The Complete Guide to PDF Management: Merge, Split, Compress, and More",
-    intro: "PDF files are the backbone of professional document exchange, but they can feel like locked boxes — difficult to modify, split, or reorganize once created. Modern browser-based PDF tools have changed this completely. You can now merge dozens of PDFs, extract specific pages, compress bloated files, and recover embedded text without installing any software. This guide covers every major PDF operation in depth.",
+    intro: "PDF files are the backbone of professional document exchange, but they can feel like locked boxes — difficult to modify, split, or reorganize once created. Modern browser-based PDF tools have changed this completely. You can now merge dozens of PDFs, extract specific pages, compact text-heavy files, and copy out embedded text without installing any software. This guide covers every major PDF operation in depth.",
     sections: [
       {
         heading: "Understanding the PDF Format",
@@ -203,7 +204,7 @@ export const toolGuides: Record<string, ToolGuideData> = {
       {
         heading: "Splitting PDFs: Extracting Exactly What You Need",
         paragraphs: [
-          "Splitting a PDF extracts specific pages into a new document. The use cases are varied: extracting a single chapter from a large report to share with a colleague who only needs that section, removing the first or last page of a scanned document that contains administrative information not relevant to the recipient, separating a combined billing statement into individual monthly statements, or creating a highlight reel of the most important slides from a long deck.",
+          "Splitting saves each page you choose as its own PDF. To get one PDF with several pages, split out the pages you need and then merge them. The use cases are varied: taking one section of a large report to share with a colleague who only needs that section, removing the first or last page of a scanned document that contains administrative information not relevant to the recipient, separating a combined billing statement into individual monthly statements, or creating a highlight reel of the most important slides from a long deck.",
           "When specifying pages to extract, you can typically use comma-separated page numbers and ranges. For example, entering '1-3, 7, 12-15' would extract pages 1 through 3, page 7, and pages 12 through 15. This page range notation is standard across most PDF tools and gives you very precise control over what gets extracted. If you need non-consecutive pages, simply list each range or page number separated by commas.",
           "One important consideration: splitting does not delete pages from the original file. The original PDF remains unchanged. If you need to permanently remove pages from a document, you need to split it into the pages you want to keep and then discard the rest — or use a dedicated page deletion feature if your tool supports it."
         ]
@@ -211,21 +212,21 @@ export const toolGuides: Record<string, ToolGuideData> = {
       {
         heading: "Compressing PDFs: What Changes and What Doesn't",
         paragraphs: [
-          "PDF compression is often misunderstood. When you compress a PDF, you are primarily reducing the size and quality of embedded images within the PDF — not compressing the text or vector graphics, which are already stored very efficiently. A PDF that contains only text and simple vector graphics will be barely affected by compression. A PDF full of high-resolution embedded photographs can be reduced dramatically.",
-          "Standard PDF compression also typically strips metadata — author information, creation date, edit history, embedded thumbnails, and document properties — which collectively can add hundreds of kilobytes to a file. For most purposes, this metadata is unnecessary overhead. However, if you need to preserve document history for legal or archival purposes, be aware that compression usually removes this information.",
-          "The practical result of compression varies widely. A 20 MB scan-heavy PDF can typically be compressed to 2–5 MB with acceptable quality loss. A 500 KB text-only PDF might compress to 480 KB. Set your expectations accordingly: compression is most valuable for image-heavy PDFs, and only marginally useful for text-heavy ones."
+          "PDF compression can mean two different things. Some programs shrink the pictures inside the file, which lowers their quality. This tool does not. It uses structural compression, which packs the internal parts of the PDF more tightly and leaves text and pictures exactly as they were.",
+          "That makes the result safe but not always dramatic. In our own test, a 20-page text PDF went from 50 KB to 27 KB, while a PDF of two large photos shrank by only 0.03%. Files that were already packed this way will not get smaller, and in that case the tool tells you and keeps your original.",
+          "To shrink a PDF made of photos or scans, compress the pictures first with the Image Compressor, then build a new PDF from them with Image to PDF. Form fields and bookmarks stay in place when you compress here, but they can be lost when you merge."
         ]
       }
     ],
     tips: [
       "Compress your PDF after all other operations are complete — merging, splitting, rotating — to avoid having to compress multiple times.",
       "When extracting text from a PDF, be aware that text extraction only works for PDFs with actual text content, not scanned image-PDFs. If your text extraction returns empty results, the PDF is a scanned image.",
-      "Before distributing a PDF you compressed, open it and zoom to 200% on a page with images to verify the quality is acceptable at that zoom level.",
-      "For PDFs that will be printed professionally, avoid compressing below 150 DPI equivalent for images — print quality suffers noticeably below this threshold.",
+      "If a PDF contains a filled-in form, print it to PDF before merging. Merging copies the pages but not the form fields.",
+      "Password-protected PDFs cannot be opened here. Open the file in your PDF reader, print it to a new PDF, and use that copy.",
       "If you need to regularly work with the same large PDF, split it into logical sections once and save the splits — it's faster than re-splitting every time you need a specific section."
     ],
     mistakes: [
-      "Compressing a PDF multiple times: each compression pass degrades image quality. Compress once, from the highest-quality version you have.",
+      "Expecting photo or scan PDFs to shrink much: structural compression does not touch pictures, so compress the images before building the PDF.",
       "Using page numbers from the document's printed numbers vs. the PDF's actual page count: a PDF might start on printed page 5 (because the first four pages are front matter), so 'page 1' in the tool is the actual first page of the file, not page 5.",
       "Assuming text extraction will work on all PDFs: scanned documents are images, not text. Text extraction requires a PDF with embedded character data.",
       "Forgetting to verify the merged output: PDFs from different sources sometimes conflict in font embeddings or color spaces, causing some pages to render incorrectly after merging."

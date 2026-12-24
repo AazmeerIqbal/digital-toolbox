@@ -7,6 +7,7 @@ import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { SEOHead } from "@/components/SEOHead";
 import { blogs } from "@/data/blogs";
+import { formatBlogDate } from "@/lib/blog-date";
 
 const categoryColors: Record<string, string> = {
   Productivity: "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300",
@@ -66,7 +67,7 @@ const seoConfig = {
 
 export default function Blog() {
   const sortedBlogs = [...blogs].sort(
-    (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
+    (a, b) => (b.updated ?? b.date).localeCompare(a.updated ?? a.date)
   );
 
   const featured = sortedBlogs[0];
@@ -130,11 +131,7 @@ export default function Blog() {
                   <div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
                     <span className="flex items-center gap-1.5">
                       <Calendar className="h-4 w-4" />
-                      {new Date(featured.date).toLocaleDateString("en-US", {
-                        month: "long",
-                        day: "numeric",
-                        year: "numeric",
-                      })}
+                      {formatBlogDate(featured.date)}
                     </span>
                     <span className="flex items-center gap-1.5">
                       <Clock className="h-4 w-4" />
@@ -186,11 +183,7 @@ export default function Blog() {
                         <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
                           <span className="flex items-center gap-1">
                             <Calendar className="h-3.5 w-3.5" />
-                            {new Date(blog.date).toLocaleDateString("en-US", {
-                              month: "short",
-                              day: "numeric",
-                              year: "numeric",
-                            })}
+                            {formatBlogDate(blog.date, "short")}
                           </span>
                           <span className="flex items-center gap-1">
                             <Clock className="h-3.5 w-3.5" />

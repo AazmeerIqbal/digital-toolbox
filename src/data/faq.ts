@@ -26,7 +26,7 @@ export const faqItems: FaqItem[] = [
   },
   {
     q: "Is there a file size limit?",
-    a: "Most tools accept files up to 20–50 MB depending on the tool. Because processing happens on your device, the practical limit depends on your device's memory. The limit for each tool is shown on its page.",
+    a: "Yes. Image to PDF accepts images up to 10 MB each, and the PDF and Word tools accept files up to 50 MB. Because processing happens on your device, the practical limit depends on your device's memory.",
   },
   {
     q: "Can I use Toolzaply for commercial or business purposes?",
@@ -34,7 +34,7 @@ export const faqItems: FaqItem[] = [
   },
   {
     q: "Why do some conversions look slightly different from the original?",
-    a: "Browser-based conversion uses your browser's rendering engine, which can differ slightly from desktop software like Microsoft Word. For everyday documents the output is visually equivalent. For documents with advanced features (SmartArt, embedded charts), we surface a warning so you can check the preview before downloading.",
+    a: "Browser-based conversion uses your browser's rendering engine, which can differ slightly from desktop software like Microsoft Word. For everyday documents the output is visually equivalent. For documents with advanced features (SmartArt, embedded charts), check the preview before downloading.",
   },
   {
     q: "Do the tools work offline?",
@@ -50,6 +50,6 @@ export const faqItems: FaqItem[] = [
   },
   {
     q: "I found a bug or have a feature request. How do I contact you?",
-    a: "Use our contact page or email us directly. We read every message and typically respond within 24–48 hours. Bug reports with the file type and browser you used help us fix issues faster.",
+    a: "Use our contact page or email us directly. Bug reports with the file type and browser you used help us fix issues faster.",
   },
 ];

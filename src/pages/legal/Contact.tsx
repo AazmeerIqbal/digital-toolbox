@@ -10,6 +10,8 @@ import { Mail, MessageCircle, HelpCircle, Bug, Lightbulb, Send } from "lucide-re
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 
+const SUPPORT_EMAIL = "info@pen-technologies.com";
+
 const Contact = () => {
   const seoConfig = {
     title: "Contact Us - Toolzaply | Get in Touch",
@@ -27,28 +29,23 @@ const Contact = () => {
   };
 
   const { toast } = useToast();
-  const [formData, setFormData] = useState({
-    name: "",
-    email: "",
-    subject: "",
-    message: "",
-  });
-  const [submitting, setSubmitting] = useState(false);
+  const [formData, setFormData] = useState({ name: "", subject: "", message: "" });
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  /**
+   * The site has no backend, so the form opens the visitor's own email app
+   * with the message filled in. It must not claim the message was sent: only
+   * the visitor's email app knows that.
+   */
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setSubmitting(true);
-
-    // Simulate async send (replace with a real email service like EmailJS / Formspree)
-    await new Promise((resolve) => setTimeout(resolve, 800));
-
+    const body = `${formData.message}\n\n${formData.name}`;
+    window.location.href =
+      `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(formData.subject)}` +
+      `&body=${encodeURIComponent(body)}`;
     toast({
-      title: "Message sent!",
-      description: "Thanks for reaching out. We'll get back to you within 24–48 hours.",
+      title: "Opening your email app",
+      description: `Press send there to finish. If nothing opened, write to ${SUPPORT_EMAIL}.`,
     });
-
-    setFormData({ name: "", email: "", subject: "", message: "" });
-    setSubmitting(false);
   };
 
   const handleChange = (
@@ -75,8 +72,7 @@ const Contact = () => {
               <Mail className="h-16 w-16 text-primary mx-auto mb-4" />
               <h1 className="text-4xl md:text-5xl font-bold text-foreground mb-6">Contact Us</h1>
               <p className="text-xl text-muted-foreground">
-                We'd love to hear from you. Send us a message and we'll respond as soon as
-                possible.
+                Report a bug, suggest a feature, or ask a question about any tool.
               </p>
             </div>
 
@@ -88,7 +84,7 @@ const Contact = () => {
                 </CardHeader>
                 <CardContent>
                   <form onSubmit={handleSubmit} className="space-y-5">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
                       <div>
                         <label
                           htmlFor="name"
@@ -104,25 +100,6 @@ const Contact = () => {
                           onChange={handleChange}
                           required
                           placeholder="Your name"
-                          disabled={submitting}
-                        />
-                      </div>
-                      <div>
-                        <label
-                          htmlFor="email"
-                          className="block text-sm font-medium text-foreground mb-2"
-                        >
-                          Email <span className="text-destructive">*</span>
-                        </label>
-                        <Input
-                          id="email"
-                          name="email"
-                          type="email"
-                          value={formData.email}
-                          onChange={handleChange}
-                          required
-                          placeholder="your@email.com"
-                          disabled={submitting}
                         />
                       </div>
                     </div>
@@ -142,7 +119,6 @@ const Contact = () => {
                         onChange={handleChange}
                         required
                         placeholder="What's this about?"
-                        disabled={submitting}
                       />
                     </div>
 
@@ -161,13 +137,12 @@ const Contact = () => {
                         required
                         placeholder="Tell us more about your question, feedback, or issue..."
                         rows={6}
-                        disabled={submitting}
                       />
                     </div>
 
-                    <Button type="submit" className="w-full" disabled={submitting}>
+                    <Button type="submit" className="w-full">
                       <Send className="h-4 w-4 mr-2" />
-                      {submitting ? "Sending…" : "Send Message"}
+                      Write in your email app
                     </Button>
                   </form>
                 </CardContent>
@@ -187,10 +162,10 @@ const Contact = () => {
                       Prefer to write directly? Email us at:
                     </p>
                     <a
-                      href="mailto:support@toolzaply.com"
+                      href="mailto:info@pen-technologies.com"
                       className="text-primary font-medium hover:underline"
                     >
-                      support@toolzaply.com
+                      info@pen-technologies.com
                     </a>
                   </CardContent>
                 </Card>
@@ -258,10 +233,9 @@ const Contact = () => {
                 <Card className="border-border/50 bg-primary/5">
                   <CardContent className="pt-6">
                     <div className="text-center">
-                      <h4 className="font-semibold text-foreground mb-2">Response Time</h4>
+                      <h4 className="font-semibold text-foreground mb-2">Reporting a Bug</h4>
                       <p className="text-sm text-muted-foreground">
-                        We typically respond within <strong>24–48 hours</strong>. For urgent
-                        issues, please include "URGENT" in your subject line.
+                        For a bug report, tell us which tool, browser and file type you used. Please do not attach private documents.
                       </p>
                     </div>
                   </CardContent>

@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { SEOHead } from "@/components/SEOHead";
+import { siteConfig } from "@/lib/seo-config";
 import {
   Users,
   Target,
@@ -22,7 +23,7 @@ import {
 const seoConfig = {
   title: "About Toolzaply — Free Online Tools Built for Privacy & Speed",
   description:
-    "Learn about Toolzaply: our mission, the story behind the platform, our commitment to privacy-first design, and why we built 13+ free browser-based tools for everyday digital tasks.",
+    "Learn about Toolzaply: our mission, the story behind the platform, our commitment to privacy-first design, and why we built 14 free browser-based tools for everyday digital tasks.",
   keywords: [
     "about toolzaply",
     "free online tools platform",
@@ -44,17 +45,23 @@ const seoConfig = {
       "@type": "Organization",
       name: "Toolzaply",
       url: "https://toolzaply.com",
+      parentOrganization: {
+        "@type": "Organization",
+        name: siteConfig.company.name,
+        url: siteConfig.company.url,
+      },
     },
   },
 };
 
 const tools = [
+  { name: "Word to PDF", href: "/tools/word-to-pdf", desc: "Convert .docx documents to PDF" },
   { name: "PDF Tools Suite", href: "/tools/pdf-tools", desc: "Merge, split, compress, rotate & extract" },
   { name: "Image to PDF", href: "/tools/image-to-pdf", desc: "Combine images into PDF documents" },
-  { name: "Image Compressor", href: "/tools/image-compressor", desc: "Reduce file size without quality loss" },
+  { name: "Image Compressor", href: "/tools/image-compressor", desc: "Reduce JPG, PNG and WebP file sizes" },
   { name: "QR Code Tools", href: "/tools/qr-tools", desc: "Generate & scan QR codes instantly" },
   { name: "Color Tools", href: "/tools/color-tools", desc: "HEX, RGB, HSL converter & palettes" },
-  { name: "Text Converter", href: "/tools/text-converter", desc: "Case, encoding & format conversion" },
+  { name: "Text Converter", href: "/tools/text-converter", desc: "Upper, lower, title, camel & snake case" },
   { name: "Unit Converter", href: "/tools/unit-converter", desc: "Length, weight, temperature & more" },
   { name: "Resume Builder", href: "/tools/resume-builder", desc: "Professional templates with PDF export" },
   { name: "Markdown Editor", href: "/tools/markdown-editor", desc: "Write & preview Markdown live" },
@@ -138,6 +145,27 @@ const About = () => {
               </Card>
             </div>
 
+            {/* Who runs the site */}
+            <section className="mb-16">
+              <h2 className="text-3xl font-bold text-foreground mb-6">Who Runs Toolzaply</h2>
+              <p className="text-lg text-muted-foreground leading-relaxed">
+                Toolzaply is built and run by{" "}
+                <a
+                  href={siteConfig.company.url}
+                  target="_blank"
+                  rel="noopener"
+                  className="text-primary hover:underline"
+                >
+                  {siteConfig.company.name}
+                </a>
+                . We make the tools, write the articles and answer the email. You can reach us at{" "}
+                <a href="mailto:info@pen-technologies.com" className="text-primary hover:underline">
+                  info@pen-technologies.com
+                </a>
+                .
+              </p>
+            </section>
+
             {/* Our Story */}
             <section className="mb-16">
               <h2 className="text-3xl font-bold text-foreground mb-6">Our Story</h2>
@@ -159,7 +187,7 @@ const About = () => {
                 </p>
                 <p>
                   What started as a handful of tools has grown into a suite of{" "}
-                  <strong className="text-foreground">13 fully-featured utilities</strong> spanning
+                  <strong className="text-foreground">14 utilities</strong> spanning
                   PDF management, image processing, text conversion, productivity, design, and
                   developer tools. Each tool is actively maintained and continuously improved
                   based on user feedback and emerging browser capabilities.
@@ -203,7 +231,7 @@ const About = () => {
                   {
                     icon: Heart,
                     title: "Always Free",
-                    desc: "There are no premium tiers, no trial limits, and no usage caps. All 13 tools are completely free with no strings attached.",
+                    desc: "There are no premium tiers, no trial limits, and no usage caps. All 14 tools are completely free with no strings attached.",
                   },
                   {
                     icon: Lightbulb,
@@ -235,7 +263,7 @@ const About = () => {
             {/* Tools Directory */}
             <section className="mb-16">
               <h2 className="text-3xl font-bold text-foreground mb-4">
-                All 13 Free Tools
+                All {tools.length} Free Tools
               </h2>
               <p className="text-muted-foreground mb-8">
                 Each tool below runs entirely in your browser. Click any tool to start using
@@ -284,9 +312,7 @@ const About = () => {
                   that runs entirely in-memory.
                 </p>
                 <p>
-                  We take the security of this approach seriously. We regularly audit our
-                  dependencies, use Content Security Policy headers, and deliberately avoid
-                  any third-party services that could intercept user data.
+                  You can check this yourself: our article on <Link to="/blog/privacy-first-tools-local-processing" className="text-primary hover:underline">testing whether a tool uploads your files</Link> shows how. The only third-party scripts on the site belong to Google AdSense, and they do not receive the files you open in a tool.
                 </p>
               </div>
             </section>
@@ -318,7 +344,7 @@ const About = () => {
             {/* Stats */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
               {[
-                { value: "13+", label: "Free Tools" },
+                { value: String(tools.length), label: "Free Tools" },
                 { value: "100%", label: "Browser-Based" },
                 { value: "0", label: "Uploads to Server" },
                 { value: "∞", label: "Free Uses" },
