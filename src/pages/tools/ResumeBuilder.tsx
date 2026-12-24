@@ -11,11 +11,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  Download, Plus, Trash2, Camera, User, Briefcase,
-  GraduationCap, Wrench, FolderOpen, Award, Globe,
-  CheckCircle, Link,
-} from "lucide-react";
+import { Award, Briefcase, Camera, CheckCircle, Download, FileText, FolderOpen, Globe, GraduationCap, Link, Plus, Trash2, User, Wrench } from "lucide-react";
+import { renderResumeText } from "@/lib/tools/resume-pdf";
 import { safeStorage } from "@/lib/browser";
 import { useToast } from "@/hooks/use-toast";
 import { ToolLayout } from "@/components/ToolLayout";
@@ -714,6 +711,39 @@ export default function ResumeBuilder() {
 
   // ─── PDF download ──────────────────────────────────────────────────────────
 
+  /**
+   * ATS-friendly export: a real text-layer PDF.
+   *
+   * The visual templates are rasterised to a JPEG, so that PDF contains no
+   * text objects and an Applicant Tracking System reads it as empty — while
+   * the page's own structured data claims "ATS-friendly formatting". This
+   * export makes that claim true.
+   */
+  const downloadAtsPDF = useCallback(async () => {
+    setDownloading(true);
+    try {
+      const { jsPDF } = await import("jspdf");
+      const pdf = new jsPDF({ unit: "pt", format: "a4", compress: true });
+      renderResumeText(pdf, data);
+
+      const base = (data.name || "").replace(/[\\/:*?"<>|]/g, "").trim().replace(/\s+/g, "_");
+      pdf.save(base ? `${base}_resume_ATS.pdf` : "resume_ATS.pdf");
+
+      toast({
+        title: "ATS resume downloaded",
+        description: "Real selectable text — searchable, copyable and machine-readable.",
+      });
+    } catch (err) {
+      toast({
+        variant: "destructive",
+        title: "Export failed",
+        description: err instanceof Error ? err.message : "Could not generate the PDF.",
+      });
+    } finally {
+      setDownloading(false);
+    }
+  }, [data, toast]);
+
   const downloadPDF = useCallback(async () => {
     const el = exportRef.current;
     if (!el) return;
@@ -761,8 +791,11 @@ export default function ResumeBuilder() {
         pdf.addImage(imgData, "JPEG", 0, 0, pdfW, pdfH);
       }
 
-      const fname = (data.name || "resume").replace(/[^a-zA-Z0-9\s]/g, "").trim().replace(/\s+/g, "_");
-      pdf.save(`${fname}_resume.pdf`);
+      // Strip only filesystem-unsafe characters. The old [^a-zA-Z0-9\s]
+      // filter turned "José Müller" into Jos_Mller and reduced "李明" to an
+      // empty string, producing "_resume.pdf".
+      const base = (data.name || "").replace(/[\\/:*?"<>|]/g, "").trim().replace(/\s+/g, "_");
+      pdf.save(base ? `${base}_resume.pdf` : "resume.pdf");
       toast({ title: "Downloaded!", description: "Your resume PDF is ready." });
     } catch (err) {
       console.error(err);
@@ -1079,6 +1112,22 @@ export default function ResumeBuilder() {
                   )}
                 </Button>
 
+                <Button
+                  onClick={downloadAtsPDF}
+                  disabled={downloading}
+                  aria-busy={downloading}
+                  variant="outline"
+                  className="mt-2 w-full gap-2"
+                >
+                  <FileText className="h-5 w-5" />
+                  Download ATS version
+                </Button>
+                <p className="mt-2 text-xs text-muted-foreground">
+                  The styled PDF is an image of your resume. The ATS version is
+                  real selectable text, which is what applicant tracking
+                  systems read — send that one when applying online.
+                </p>
+
                 <div className="mt-3 flex items-center justify-between gap-3 text-xs text-muted-foreground">
                   <span aria-live="polite">
                     {savedAt
@@ -1149,8 +1198,8 @@ export default function ResumeBuilder() {
                 "100% browser-based — nothing uploaded, nothing stored.",
               ]}
               faqs={[
-                { question: "Which template is best for ATS?", answer: "Classic and Minimal use single-column layouts which are most ATS-friendly. Modern's sidebar may cause some ATS systems to read columns out of order, but it looks the most impressive for human reviewers." },
-                { question: "Can I save my resume and edit it later?", answer: "Currently the form doesn't persist across browser sessions. Fill in all sections in one sitting and download the PDF. You can keep the PDF and re-enter content anytime." },
+                { question: "Which download should I send to an online application?", answer: "The ATS version. All three styled templates are captured as a high-resolution image, so they reproduce the design exactly but contain no text layer \u2014 an Applicant Tracking System reads them as a blank page. \u201CDownload ATS version\u201D produces the same content as real selectable text under standard headings, which parses correctly. Send the styled PDF when a human will read it." },
+                { question: "Can I save my resume and edit it later?", answer: "Yes. Everything you type is saved automatically in this browser and restored when you return, so you can close the tab and continue later. Nothing is uploaded \u2014 it stays on this device, and \u201CClear resume\u201D removes it." },
                 { question: "How do I add bullet points to my experience?", answer: "In the description field, put each achievement on its own line. The templates automatically format each line as a bullet point (▸ or •)." },
               ]}            />
 
