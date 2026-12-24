@@ -161,6 +161,15 @@ export default function WordToPdf() {
       const pages = Array.from(offscreen.querySelectorAll<HTMLElement>("section"));
       if (pages.length === 0) throw new Error("No pages rendered");
 
+      // Record the page size Word actually declared BEFORE un-clipping.
+      // The un-clipping below sets height:auto, which collapses a short
+      // page to its content height — so measuring afterwards made a
+      // five-line A4 document export as a 234pt-tall page.
+      const declared = pages.map((page) => ({
+        width: page.offsetWidth,
+        height: page.offsetHeight,
+      }));
+
       // docx-preview clips each page to the exact Word page height with
       // overflow:hidden. Its layout runs a few pixels taller than real Word,
       // so content near the bottom of a page can poke out of boxes or get
@@ -228,8 +237,15 @@ export default function WordToPdf() {
       for (let i = 0; i < pages.length; i++) {
         const page = pages[i];
 
-        const pageW = page.offsetWidth;
-        const pageH = Math.max(page.offsetHeight, page.scrollHeight);
+        const pageW = declared[i].width || page.offsetWidth;
+        // Never shorter than the page Word declared, but allow growth when
+        // the un-clipped content genuinely overflows it, which is the whole
+        // reason for un-clipping.
+        const pageH = Math.max(
+          declared[i].height,
+          page.offsetHeight,
+          page.scrollHeight,
+        );
         const ptW = pageW * CSS_PX_TO_PT;
         const ptH = pageH * CSS_PX_TO_PT;
         const orientation = ptW > ptH ? "landscape" : "portrait";
