@@ -1,11 +1,5 @@
 {
   "cleanUrls": true,
-  "rewrites": [
-    {
-      "source": "/((?!ads\\.txt|robots\\.txt|sitemap\\.xml|manifest\\.json|assets/|.*\\.[\\w]+$).*)",
-      "destination": "/index.html"
-    }
-  ],
   "headers": [
     {
       "source": "/ads.txt",
@@ -61,4 +55,3 @@
     }
   ]
 }
-

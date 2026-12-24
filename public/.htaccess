@@ -1,15 +1,28 @@
-# Apache .htaccess file for SPA routing
-# This ensures all routes are handled by React Router
+# Apache config. NOT the live host — this project deploys to Vercel, which
+# reads vercel.json. Kept only so an Apache deploy behaves the same way.
+#
+# Every route is prerendered to a static .html file, so there is no SPA
+# catch-all: sending unknown paths to /index.html returned the prerendered
+# HOMEPAGE with a 200, which told crawlers every typo'd URL was indexable
+# content duplicating the homepage.
 
 <IfModule mod_rewrite.c>
   RewriteEngine On
   RewriteBase /
   RewriteRule ^index\.html$ - [L]
+
+  # Extension-less route -> its prerendered file (e.g. /tools/x -> /tools/x.html)
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME}.html -f
+  RewriteRule ^(.*)$ /$1.html [L]
+
+  # Anything with no static file is a genuine 404.
   RewriteCond %{REQUEST_FILENAME} !-f
   RewriteCond %{REQUEST_FILENAME} !-d
-  RewriteCond %{REQUEST_FILENAME} !-l
-  RewriteRule . /index.html [L]
+  RewriteRule . /404.html [L,R=404]
 </IfModule>
+
+ErrorDocument 404 /404.html
 
 # Security headers
 <IfModule mod_headers.c>

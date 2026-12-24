@@ -1,4 +1,6 @@
-# Netlify / Cloudflare redirects file
+# Netlify / Cloudflare redirects. NOT the live host — this project
+# deploys to Vercel, which reads vercel.json. Kept in sync so a move
+# between hosts does not change behaviour.
 /ads.txt        /ads.txt        200!
 /robots.txt     /robots.txt     200!
 /sitemap.xml    /sitemap.xml    200!
