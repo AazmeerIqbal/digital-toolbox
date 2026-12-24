@@ -1,24 +1,14 @@
 import { Link } from "react-router-dom";
 import { Sparkles } from "lucide-react";
+import { tools } from "@/data/tools";
 
 export const Footer = () => {
   const currentYear = new Date().getFullYear();
 
-  const toolLinks = [
-    { label: "Image to PDF", href: "/tools/image-to-pdf" },
-    { label: "PDF Tools", href: "/tools/pdf-tools" },
-    { label: "Image Compressor", href: "/tools/image-compressor" },
-    { label: "QR Code Tools", href: "/tools/qr-tools" },
-    { label: "Text Converter", href: "/tools/text-converter" },
-    { label: "Unit Converter", href: "/tools/unit-converter" },
-    { label: "Color Tools", href: "/tools/color-tools" },
-    { label: "Resume Builder", href: "/tools/resume-builder" },
-    { label: "Markdown Editor", href: "/tools/markdown-editor" },
-    { label: "Typing Test", href: "/tools/typing-test" },
-    { label: "Timer Tools", href: "/tools/timer-tools" },
-    { label: "Age Calculator", href: "/tools/age-calculator" },
-    { label: "Fake Data Generator", href: "/tools/fake-data-generator" },
-  ];
+  const toolLinks = tools.map((tool) => ({
+    label: tool.title,
+    href: `/tools/${tool.id}`,
+  }));
 
   const legalLinks = [
     { label: "About Us", href: "/about" },

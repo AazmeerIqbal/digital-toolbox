@@ -4,6 +4,8 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { RouteChange } from "@/components/RouteChange";
 import { HelmetProvider } from "react-helmet-async";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import SideAds from "@/components/SideAds";
@@ -55,8 +57,9 @@ const App = () => (
           <Toaster />
           <Sonner />
           <BrowserRouter>
-            <CookieConsent />
-            <Suspense fallback={<PageLoader />}>
+            <RouteChange />
+            <ErrorBoundary>
+              <Suspense fallback={<PageLoader />}>
               <Routes>
                 <Route path="/" element={<Index />} />
 
@@ -99,7 +102,9 @@ const App = () => (
                 {/* Catch-all for 404 */}
                 <Route path="*" element={<NotFound />} />
               </Routes>
-            </Suspense>
+              </Suspense>
+            </ErrorBoundary>
+            <CookieConsent />
           </BrowserRouter>
         </TooltipProvider>
       </ThemeProvider>

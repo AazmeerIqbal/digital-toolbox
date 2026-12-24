@@ -1,4 +1,4 @@
-﻿import { useState, useRef, useCallback } from "react";
+﻿import { useState, useRef, useCallback, useEffect } from "react";
 import { motion } from "framer-motion";
 import { SEOHead } from "@/components/SEOHead";
 import { getSEOConfig } from "@/lib/seo-config";
@@ -32,13 +32,96 @@ import {
   Trash2,
   Image as ImageIcon,
 } from "lucide-react";
-import { PDFDocument, degrees, PDFName, PDFDict } from "pdf-lib";
-import { getDocument, GlobalWorkerOptions } from "pdfjs-dist";
+import { PDFDocument, degrees } from "pdf-lib";
+import type { PDFDocumentProxy, TextItem } from "pdfjs-dist/types/src/display/api";
+import { MAX_CANVAS_PIXELS } from "@/lib/tools/image";
+import { describePages, parsePageRange } from "@/lib/tools/page-range";
 import { useToast } from "@/hooks/use-toast";
 import { ToolLayout } from "@/components/ToolLayout";
 
-// Set up pdfjs worker using the bundled worker from pdfjs-dist
-GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.worker.min.mjs`;
+/**
+ * Load pdf.js with a worker bundled from the SAME installed version.
+ *
+ * The worker performs a hard equality check against the API version; pinning
+ * a CDN URL to a different release makes every call throw. Bundling also
+ * removes a third-party network dependency from a tool whose whole promise
+ * is that nothing leaves your device. Imported lazily so the ~400KB library
+ * stays out of the route chunk for users who only rotate or merge.
+ */
+async function loadPdfJs() {
+  const pdfjs = await import("pdfjs-dist");
+  if (!pdfjs.GlobalWorkerOptions.workerSrc) {
+    const workerUrl = (await import("pdfjs-dist/build/pdf.worker.min.mjs?url")).default;
+    pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
+  }
+  return pdfjs;
+}
+
+/**
+ * Convert a pdf.js image object into a PNG blob.
+ *
+ * pdf.js hands back either an ImageBitmap (newer builds) or raw pixel data
+ * tagged with a `kind`, so both shapes are handled.
+ */
+async function pdfImageToPngBlob(img: unknown): Promise<Blob | null> {
+  if (!img || typeof img !== "object") return null;
+
+  const record = img as {
+    width?: number;
+    height?: number;
+    kind?: number;
+    data?: Uint8ClampedArray | Uint8Array;
+    bitmap?: ImageBitmap;
+  };
+
+  const width = record.width ?? record.bitmap?.width ?? 0;
+  const height = record.height ?? record.bitmap?.height ?? 0;
+  if (width < 1 || height < 1) return null;
+  // Guard against an allocation the browser cannot satisfy.
+  if (width * height > MAX_CANVAS_PIXELS) return null;
+
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
+
+  if (record.bitmap) {
+    ctx.drawImage(record.bitmap, 0, 0);
+  } else if (record.data) {
+    const src = record.data;
+    const out = ctx.createImageData(width, height);
+    // kind: 1 = grayscale 1bpp (already expanded by pdf.js to 1 byte/px),
+    // 2 = RGB 24bpp, 3 = RGBA 32bpp.
+    const kind = record.kind ?? 2;
+    for (let i = 0, p = 0; p < width * height; p++) {
+      if (kind === 3) {
+        out.data[p * 4] = src[i++];
+        out.data[p * 4 + 1] = src[i++];
+        out.data[p * 4 + 2] = src[i++];
+        out.data[p * 4 + 3] = src[i++];
+      } else if (kind === 1) {
+        const v = src[i++];
+        out.data[p * 4] = out.data[p * 4 + 1] = out.data[p * 4 + 2] = v;
+        out.data[p * 4 + 3] = 255;
+      } else {
+        out.data[p * 4] = src[i++];
+        out.data[p * 4 + 1] = src[i++];
+        out.data[p * 4 + 2] = src[i++];
+        out.data[p * 4 + 3] = 255;
+      }
+    }
+    ctx.putImageData(out, 0, 0);
+  } else {
+    return null;
+  }
+
+  const blob = await new Promise<Blob | null>((resolve) =>
+    canvas.toBlob(resolve, "image/png"),
+  );
+  canvas.width = canvas.height = 0;
+  return blob;
+}
 
 interface ExtractedImage {
   dataUrl: string;
@@ -46,6 +129,8 @@ interface ExtractedImage {
   width: number;
   height: number;
   name: string;
+  /** Page the image first appears on; a repeated logo is listed once. */
+  page: number;
 }
 
 const MAX_FILE_SIZE_MB = 50;
@@ -167,38 +252,45 @@ export default function PdfTools() {
       const pdf = await PDFDocument.load(await files[0].arrayBuffer());
       const total = pdf.getPageCount();
 
-      // Parse page range: "1-3,5,7-9" → 0-indexed array
-      let indices: number[];
-      if (splitPageRange.trim()) {
-        indices = [];
-        for (const part of splitPageRange.split(",")) {
-          const p = part.trim();
-          if (p.includes("-")) {
-            const [s, e] = p.split("-").map((n) => parseInt(n.trim()) - 1);
-            for (let i = s; i <= Math.min(e, total - 1); i++) if (i >= 0) indices.push(i);
-          } else {
-            const n = parseInt(p) - 1;
-            if (n >= 0 && n < total) indices.push(n);
-          }
-        }
-        if (!indices.length) {
-          toast({ title: "Error", description: "No valid pages in range", variant: "destructive" });
-          setProcessing(false);
-          return;
-        }
-      } else {
-        indices = pdf.getPageIndices();
+      const { indices, invalid } = parsePageRange(splitPageRange, total);
+
+      if (invalid.length > 0) {
+        // The old parser dropped unreadable fragments silently, so "1-3,9-12"
+        // on a 5-page document produced three files and a success message.
+        toast({
+          title: "Some pages could not be used",
+          description: `This document has ${total} page${total === 1 ? "" : "s"}. Ignored: ${invalid.join(", ")}`,
+          variant: "destructive",
+        });
       }
 
-      // Download each selected page as individual PDF
-      for (const i of indices) {
+      if (indices.length === 0) {
+        toast({
+          title: "Nothing to split",
+          description: `No valid pages in "${splitPageRange}". This document has ${total} page${total === 1 ? "" : "s"}.`,
+          variant: "destructive",
+        });
+        setProcessing(false);
+        return;
+      }
+
+      const base = files[0].name.replace(/\.pdf$/i, "");
+      for (const [n, i] of indices.entries()) {
         const newPdf = await PDFDocument.create();
         const [page] = await newPdf.copyPages(pdf, [i]);
         newPdf.addPage(page);
-        downloadBlob(await newPdf.save(), `page-${i + 1}.pdf`);
+        // Name from the source file so splitting two documents in one
+        // session does not overwrite page-1.pdf.
+        downloadBlob(await newPdf.save(), `${base}-page-${i + 1}.pdf`);
+        // Chrome prompts and then drops the rest of a rapid burst; Safari
+        // keeps only the first. Space them out.
+        if (n < indices.length - 1) await new Promise((r) => setTimeout(r, 250));
       }
 
-      toast({ title: "Done", description: `Split into ${indices.length} PDF file(s)` });
+      toast({
+        title: "Done",
+        description: `Split pages ${describePages(indices)} into ${indices.length} file${indices.length === 1 ? "" : "s"}`,
+      });
     } catch (err) {
       console.error(err);
       toast({ title: "Error", description: "Failed to split PDF", variant: "destructive" });
@@ -241,23 +333,37 @@ export default function PdfTools() {
     setProcessing(true);
     try {
       const original = files[0];
-      const pdf = await PDFDocument.load(await original.arrayBuffer(), { ignoreEncryption: true });
+      // ignoreEncryption only suppresses the throw — pdf-lib cannot decrypt,
+      // so the copied streams stay ciphertext and the output will not open.
+      // The old code shipped that silently, reporting a successful compression.
+      const pdf = await PDFDocument.load(await original.arrayBuffer());
+      if (pdf.isEncrypted) {
+        throw new Error(
+          "This PDF is password-protected. Remove the password before compressing.",
+        );
+      }
 
-      // Strip all metadata to reduce size
-      pdf.setTitle("");
-      pdf.setAuthor("");
-      pdf.setSubject("");
-      pdf.setKeywords([]);
-      pdf.setProducer("");
-      pdf.setCreator("");
+      // Save in place rather than copying pages into a fresh document.
+      // copyPages does not carry the catalog, so the old approach destroyed
+      // AcroForm fields, bookmarks and named destinations — a filled-in form
+      // came out with the boxes drawn but no fields and no values. Saving the
+      // loaded document is also what useObjectStreams actually operates on.
+      pdf.setProducer("Toolzaply");
+      pdf.setCreator("Toolzaply");
 
-      const compressed = await PDFDocument.create();
-      const pages = await compressed.copyPages(pdf, pdf.getPageIndices());
-      pages.forEach((p) => compressed.addPage(p));
-
-      const bytes = await compressed.save({ useObjectStreams: true, addDefaultPage: false });
+      const bytes = await pdf.save({ useObjectStreams: true });
       const savedBytes = original.size - bytes.length;
       const pct = ((savedBytes / original.size) * 100).toFixed(1);
+
+      if (bytes.length >= original.size) {
+        // Do not hand back a file that is larger than the one they gave us.
+        toast({
+          title: "Already optimised",
+          description:
+            "This PDF is already as small as structural compression can make it, so the original was kept.",
+        });
+        return;
+      }
 
       downloadBlob(bytes, "compressed.pdf");
 
@@ -268,7 +374,11 @@ export default function PdfTools() {
       }
     } catch (err) {
       console.error(err);
-      toast({ title: "Error", description: "Failed to compress PDF", variant: "destructive" });
+      toast({
+        title: "Could not compress PDF",
+        description: err instanceof Error ? err.message : "Failed to compress PDF",
+        variant: "destructive",
+      });
     } finally {
       setProcessing(false);
     }
@@ -283,19 +393,28 @@ export default function PdfTools() {
     }
     setProcessing(true);
     setExtractedText("");
+    let pdfDoc: PDFDocumentProxy | null = null;
     try {
+      const { getDocument } = await loadPdfJs();
       const arrayBuffer = await files[0].arrayBuffer();
       const loadingTask = getDocument({ data: arrayBuffer });
-      const pdfDoc = await loadingTask.promise;
+      pdfDoc = await loadingTask.promise;
 
       let fullText = "";
       for (let i = 1; i <= pdfDoc.numPages; i++) {
         const page = await pdfDoc.getPage(i);
         const content = await page.getTextContent();
+        // Items carry hasEOL precisely so callers can rebuild lines. Joining
+        // with " " and collapsing all whitespace flattened every document
+        // into one unbroken line per page.
         const pageText = content.items
-          .map((item: any) => item.str ?? "")
-          .join(" ")
-          .replace(/\s+/g, " ")
+          .map((item) => {
+            const t = item as TextItem;
+            return "str" in t ? t.str + (t.hasEOL ? "\n" : "") : "";
+          })
+          .join("")
+          .replace(/[^\S\n]+/g, " ")
+          .replace(/\n{3,}/g, "\n\n")
           .trim();
         if (pageText) fullText += `--- Page ${i} ---\n${pageText}\n\n`;
       }
@@ -309,8 +428,19 @@ export default function PdfTools() {
       }
     } catch (err) {
       console.error(err);
-      toast({ title: "Error", description: "Failed to extract text", variant: "destructive" });
+      const name = err && typeof err === "object" && "name" in err ? String(err.name) : "";
+      const description =
+        name === "PasswordException"
+          ? "This PDF is password-protected. Remove the password and try again."
+          : name === "InvalidPDFException"
+            ? "This file is not a valid PDF, or it is damaged."
+            : err instanceof Error
+              ? err.message
+              : "Failed to extract text";
+      toast({ title: "Could not extract text", description, variant: "destructive" });
     } finally {
+      // Each parsed document otherwise stays resident in the worker.
+      await pdfDoc?.destroy().catch(() => {});
       setProcessing(false);
     }
   }, [files, toast]);
@@ -328,6 +458,17 @@ export default function PdfTools() {
 
   // ─── Extract Images (pdf-lib context traversal) ───────────────────────────────
 
+  const extractedRef = useRef(extractedImages);
+  extractedRef.current = extractedImages;
+  useEffect(
+    () => () => {
+      extractedRef.current.forEach((i) => {
+        if (i.dataUrl.startsWith("blob:")) URL.revokeObjectURL(i.dataUrl);
+      });
+    },
+    [],
+  );
+
   const extractImages = useCallback(async () => {
     if (files.length !== 1) {
       toast({ title: "Error", description: "Select exactly one PDF to extract images", variant: "destructive" });
@@ -335,146 +476,113 @@ export default function PdfTools() {
     }
     setProcessing(true);
     setExtractedImages([]);
+
+    let pdfDoc: PDFDocumentProxy | null = null;
     try {
-      const pdfDoc = await PDFDocument.load(await files[0].arrayBuffer());
-      const context = pdfDoc.context;
+      // Decoding embedded PDF images by hand is not viable: the previous
+      // implementation used DecompressionStream("deflate-raw") when
+      // /FlateDecode is zlib (not raw DEFLATE), ignored /DecodeParms
+      // predictors, hardcoded a 3-byte stride so CMYK and Indexed images
+      // came out the wrong colour, and assumed 8 bits per component so
+      // 1-bit scans sheared. pdf.js already handles predictors, every
+      // colour space, bit depth and SMask correctly.
+      const { getDocument, OPS } = await loadPdfJs();
+      const data = await files[0].arrayBuffer();
+      pdfDoc = await getDocument({ data }).promise;
+
       const found: ExtractedImage[] = [];
+      const seen = new Set<string>();
 
-      // Helper: resolve PDFRef to its actual object
-      const resolve = (obj: any): any => {
-        if (!obj) return undefined;
-        // PDFRef has objectNumber + generationNumber
-        if (typeof obj.objectNumber === "number") return context.lookup(obj);
-        return obj;
-      };
+      for (let pageNum = 1; pageNum <= pdfDoc.numPages; pageNum++) {
+        const page = await pdfDoc.getPage(pageNum);
 
-      for (let pageIdx = 0; pageIdx < pdfDoc.getPageCount(); pageIdx++) {
-        const page = pdfDoc.getPage(pageIdx);
-        const pageNode = page.node as any;
+        // Rendering is what makes the worker materialise image objects into
+        // page.objs; getOperatorList alone leaves them unresolved.
+        const viewport = page.getViewport({ scale: 0.1 });
+        const scratch = document.createElement("canvas");
+        scratch.width = Math.max(1, Math.floor(viewport.width));
+        scratch.height = Math.max(1, Math.floor(viewport.height));
+        const scratchCtx = scratch.getContext("2d");
+        if (scratchCtx) {
+          await page.render({ canvasContext: scratchCtx, viewport }).promise.catch(() => {});
+        }
+        scratch.width = scratch.height = 0;
 
-        const resources = resolve(pageNode.get(PDFName.of("Resources")));
-        if (!resources) continue;
+        const ops = await page.getOperatorList();
 
-        const xObjects = resolve((resources as PDFDict).get(PDFName.of("XObject")));
-        if (!xObjects || typeof (xObjects as any).entries !== "function") continue;
+        for (let i = 0; i < ops.fnArray.length; i++) {
+          if (
+            ops.fnArray[i] !== OPS.paintImageXObject &&
+            ops.fnArray[i] !== OPS.paintInlineImageXObject
+          ) {
+            continue;
+          }
 
-        for (const [xName, xRef] of (xObjects as PDFDict).entries()) {
-          const xObj = resolve(xRef) as any;
-          if (!xObj) continue;
+          const arg = ops.argsArray[i]?.[0];
+          const name = typeof arg === "string" ? arg : null;
+          // Dedupe by object name: a logo in a repeating header was
+          // otherwise extracted once per page.
+          if (name && seen.has(name)) continue;
+          if (name) seen.add(name);
 
-          // Image XObjects are streams: they have .dict and .contents
-          const dict: PDFDict | undefined = xObj.dict;
-          const contents: Uint8Array | undefined = xObj.contents;
-          if (!dict || !contents || contents.length === 0) continue;
+          try {
+            // page.objs.get() only calls back once the worker has produced
+            // the image, which for some objects never happens unless the
+            // page is actually rendered. Without a bound this hangs the
+            // whole operation with the button stuck on "Processing...".
+            const img: unknown = name
+              ? await Promise.race([
+                  new Promise<unknown>((res) => {
+                    try {
+                      page.objs.get(name, res);
+                    } catch {
+                      res(null);
+                    }
+                  }),
+                  new Promise<null>((res) => setTimeout(() => res(null), 3000)),
+                ])
+              : arg;
+            const blob = await pdfImageToPngBlob(img);
+            if (!blob) continue;
 
-          const subtype = resolve(dict.get(PDFName.of("Subtype"))) as any;
-          if (!subtype || typeof subtype.asString !== "function") continue;
-          if (subtype.asString() !== "/Image") continue;
-
-          // Dimensions
-          const wObj = resolve(dict.get(PDFName.of("Width"))) as any;
-          const hObj = resolve(dict.get(PDFName.of("Height"))) as any;
-          const width: number = wObj?.asNumber?.() ?? wObj?.numberValue ?? 0;
-          const height: number = hObj?.asNumber?.() ?? hObj?.numberValue ?? 0;
-
-          // Filter → format
-          const filterObj = resolve(dict.get(PDFName.of("Filter"))) as any;
-          const filterName: string = filterObj?.asString?.() ?? "";
-
-          let format = "png";
-          let mimeType = "image/png";
-
-          if (filterName === "/DCTDecode") {
-            // Raw JPEG bytes — downloadable directly
-            format = "jpg";
-            mimeType = "image/jpeg";
-            const blob = new Blob([contents], { type: mimeType });
-            const dataUrl = URL.createObjectURL(blob);
-            const imgName = `image-p${pageIdx + 1}-${xName.toString().replace("/", "")}.jpg`;
-            found.push({ dataUrl, format, width, height, name: imgName });
-          } else if (filterName === "/JPXDecode") {
-            // JPEG 2000 — download raw bytes (browser will handle it in some cases)
-            format = "jp2";
-            mimeType = "image/jp2";
-            const blob = new Blob([contents], { type: mimeType });
-            const dataUrl = URL.createObjectURL(blob);
-            found.push({ dataUrl, format, width, height, name: `image-p${pageIdx + 1}-${xName.toString().replace("/", "")}.jp2` });
-          } else if (filterName === "/FlateDecode" || filterName === "") {
-            // Raw (possibly deflate-compressed) pixel data — render via canvas
-            try {
-              const bpcObj = resolve(dict.get(PDFName.of("BitsPerComponent"))) as any;
-              const bitsPerComponent: number = bpcObj?.asNumber?.() ?? bpcObj?.numberValue ?? 8;
-              const csObj = resolve(dict.get(PDFName.of("ColorSpace"))) as any;
-              const csName: string = csObj?.asString?.() ?? csObj?.[0]?.asString?.() ?? "/DeviceRGB";
-              const channels = csName.includes("Gray") ? 1 : 4;
-
-              // Decompress if FlateDecode using DecompressionStream
-              let pixelData: Uint8Array;
-              if (filterName === "/FlateDecode") {
-                const ds = new DecompressionStream("deflate-raw");
-                const writer = ds.writable.getWriter();
-                const reader = ds.readable.getReader();
-                writer.write(contents);
-                writer.close();
-                const chunks: Uint8Array[] = [];
-                let done = false;
-                while (!done) {
-                  const { value, done: d } = await reader.read();
-                  if (value) chunks.push(value);
-                  done = d;
-                }
-                const total = chunks.reduce((sum, c) => sum + c.length, 0);
-                pixelData = new Uint8Array(total);
-                let offset = 0;
-                for (const chunk of chunks) {
-                  pixelData.set(chunk, offset);
-                  offset += chunk.length;
-                }
-              } else {
-                pixelData = contents;
-              }
-
-              const canvas = document.createElement("canvas");
-              canvas.width = width;
-              canvas.height = height;
-              const ctx = canvas.getContext("2d");
-              if (!ctx || width === 0 || height === 0) continue;
-
-              const imageData = ctx.createImageData(width, height);
-              for (let px = 0; px < width * height; px++) {
-                if (channels === 1) {
-                  const v = pixelData[px * (bitsPerComponent / 8)] ?? 0;
-                  imageData.data[px * 4] = v;
-                  imageData.data[px * 4 + 1] = v;
-                  imageData.data[px * 4 + 2] = v;
-                  imageData.data[px * 4 + 3] = 255;
-                } else {
-                  imageData.data[px * 4] = pixelData[px * 3] ?? 0;
-                  imageData.data[px * 4 + 1] = pixelData[px * 3 + 1] ?? 0;
-                  imageData.data[px * 4 + 2] = pixelData[px * 3 + 2] ?? 0;
-                  imageData.data[px * 4 + 3] = 255;
-                }
-              }
-              ctx.putImageData(imageData, 0, 0);
-              const dataUrl = canvas.toDataURL("image/png");
-              found.push({ dataUrl, format: "png", width, height, name: `image-p${pageIdx + 1}-${xName.toString().replace("/", "")}.png` });
-            } catch {
-              // Skip images we can't decompress
-            }
+            found.push({
+              dataUrl: URL.createObjectURL(blob),
+              format: "PNG",
+              width: (img as { width?: number }).width ?? 0,
+              height: (img as { height?: number }).height ?? 0,
+              name: name ?? `inline-${pageNum}-${i}`,
+              page: pageNum,
+            });
+          } catch {
+            // One undecodable image must not abort the whole document.
           }
         }
       }
 
-      if (found.length > 0) {
-        setExtractedImages(found);
-        toast({ title: "Done", description: `Found ${found.length} image(s). Click each to download.` });
-      } else {
-        toast({ title: "No images found", description: "This PDF contains no embedded raster images (or they use an unsupported format)." });
-      }
+      setExtractedImages(found);
+      toast(
+        found.length
+          ? { title: "Done", description: `Extracted ${found.length} image${found.length === 1 ? "" : "s"}` }
+          : {
+              title: "No images found",
+              description: "This PDF contains no embedded raster images — its graphics may be vector art or text.",
+            },
+      );
     } catch (err) {
       console.error(err);
-      toast({ title: "Error", description: "Failed to extract images", variant: "destructive" });
+      const name = err && typeof err === "object" && "name" in err ? String(err.name) : "";
+      toast({
+        title: "Could not extract images",
+        description:
+          name === "PasswordException"
+            ? "This PDF is password-protected."
+            : err instanceof Error
+              ? err.message
+              : "Failed to extract images",
+        variant: "destructive",
+      });
     } finally {
+      await pdfDoc?.destroy().catch(() => {});
       setProcessing(false);
     }
   }, [files, toast]);
@@ -522,18 +630,43 @@ export default function PdfTools() {
             </div>
 
             {/* Tool selector */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-8">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-8" role="tablist" aria-label="PDF operation">
               {tools.map((tool) => {
                 const Icon = tool.icon;
                 return (
                   <Card
                     key={tool.id}
+                    role="tab"
+                    tabIndex={activeTab === tool.id ? 0 : -1}
+                    aria-selected={activeTab === tool.id}
                     onClick={() => setActiveTab(tool.id)}
-                    className={`cursor-pointer transition-all duration-200 hover:shadow-md ${activeTab === tool.id ? "ring-2 ring-primary bg-primary/5" : ""}`}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        setActiveTab(tool.id);
+                        return;
+                      }
+                      // Roving focus with the arrow keys, as a tab list
+                      // is expected to behave.
+                      if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+                        e.preventDefault();
+                        const i = tools.findIndex((t) => t.id === activeTab);
+                        const next =
+                          (i + (e.key === "ArrowRight" ? 1 : -1) + tools.length) % tools.length;
+                        setActiveTab(tools[next].id);
+                        const el = e.currentTarget.parentElement?.children[next];
+                        (el as HTMLElement | undefined)?.focus();
+                      }
+                    }}
+                    className={`cursor-pointer transition-all duration-200 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${activeTab === tool.id ? "ring-2 ring-primary bg-primary/5" : ""}`}
                   >
                     <CardHeader className="p-3 text-center">
                       <Icon className={`h-6 w-6 mx-auto mb-1 ${activeTab === tool.id ? "text-primary" : "text-muted-foreground"}`} />
-                      <CardTitle className="text-xs font-medium">{tool.title}</CardTitle>
+                      <CardTitle className="text-xs font-medium">
+                        {tool.title}
+                        {/* State was signalled by ring colour alone. */}
+                        {activeTab === tool.id && <span className="sr-only"> (selected)</span>}
+                      </CardTitle>
                     </CardHeader>
                   </Card>
                 );
@@ -604,8 +737,17 @@ export default function PdfTools() {
                   onDragLeave={handleDrag}
                   onDragOver={handleDrag}
                   onDrop={handleDrop}
+                  role="button"
+                  tabIndex={0}
+                  aria-label="Choose PDF files"
                   onClick={() => fileInputRef.current?.click()}
-                  className={`border-2 border-dashed rounded-lg p-10 text-center cursor-pointer transition-colors mb-6 ${dragActive ? "border-primary bg-primary/5" : "border-border hover:border-primary/50"}`}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      fileInputRef.current?.click();
+                    }
+                  }}
+                  className={`border-2 border-dashed rounded-lg p-10 text-center cursor-pointer transition-colors mb-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${dragActive ? "border-primary bg-primary/5" : "border-border hover:border-primary/50"}`}
                 >
                   <Upload className="h-10 w-10 text-muted-foreground mx-auto mb-3" />
                   <p className="text-sm font-medium text-foreground mb-1">Click to choose or drag & drop PDF files here</p>

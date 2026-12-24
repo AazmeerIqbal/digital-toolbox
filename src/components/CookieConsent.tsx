@@ -1,14 +1,15 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Cookie, X } from "lucide-react";
-
-const STORAGE_KEY = "toolzaply-cookie-consent";
+import { readConsent, setConsent } from "@/lib/consent";
 
 export const CookieConsent = () => {
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
-    const consent = localStorage.getItem(STORAGE_KEY);
+    // Unguarded localStorage access here throws where site data is blocked,
+    // and an error from an effect unmounts the React root.
+    const consent = readConsent();
     if (!consent) {
       // Small delay so it doesn't pop on first paint
       const timer = setTimeout(() => setVisible(true), 1200);
@@ -17,12 +18,14 @@ export const CookieConsent = () => {
   }, []);
 
   const accept = () => {
-    localStorage.setItem(STORAGE_KEY, "accepted");
+    setConsent("accepted");
     setVisible(false);
   };
 
   const decline = () => {
-    localStorage.setItem(STORAGE_KEY, "declined");
+    // Now actually carried to Google via Consent Mode, rather than written
+    // to storage and never read.
+    setConsent("declined");
     setVisible(false);
   };
 
@@ -30,8 +33,9 @@ export const CookieConsent = () => {
 
   return (
     <div
-      role="dialog"
+      role="region"
       aria-label="Cookie consent"
+      aria-live="polite"
       className="fixed bottom-0 left-0 right-0 z-50 p-4 bg-background border-t border-border shadow-lg animate-in slide-in-from-bottom-4 duration-300"
     >
       <div className="container mx-auto max-w-5xl">

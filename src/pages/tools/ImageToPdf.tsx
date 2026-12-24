@@ -1,8 +1,13 @@
-﻿import { ToolLayout } from "@/components/ToolLayout";
+﻿import {
+  fitWithinCanvasBudget,
+  pxToMm,
+  scaleToFit,
+} from "@/lib/tools/image";
+import { ToolLayout } from "@/components/ToolLayout";
 import { ToolGuide } from "@/components/ToolGuide";
 import { SEOHead } from "@/components/SEOHead";
 import { getSEOConfig } from "@/lib/seo-config";
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import { motion } from "framer-motion";
 import {
   Card,
@@ -33,6 +38,12 @@ import {
 import jsPDF from "jspdf";
 import { useToast } from "@/hooks/use-toast";
 
+// jsPDF 3.x bundles processors for these only; an SVG or HEIC otherwise
+// failed deep inside the library with "getJpegSize could not find the size
+// of the image" instead of saying the format is unsupported.
+const SUPPORTED = ["image/jpeg", "image/png", "image/gif", "image/bmp", "image/webp"];
+const MAX_BYTES = 10 * 1024 * 1024;
+
 export default function ImageToPdf() {
   const seoConfig = getSEOConfig("image-to-pdf");
   const [images, setImages] = useState<File[]>([]);
@@ -41,46 +52,53 @@ export default function ImageToPdf() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
-  useEffect(() => {
-    console.log(
-      "ImageToPdf component mounted, fileInputRef:",
-      fileInputRef.current
-    );
-  }, []);
 
-  useEffect(() => {
-    if (fileInputRef.current) {
-      console.log("File input ref is now available");
-    }
-  }, [fileInputRef.current]);
+  const addImages = useCallback(
+    (files: File[]) => {
+      if (files.length === 0) return;
+      const rejected: string[] = [];
 
-  const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(event.target.files || []);
-    console.log("File input triggered, files selected:", files.length);
-    if (files.length === 0) return;
+      const accepted = files.filter((file) => {
+        if (file.size === 0) {
+          rejected.push(`${file.name} is empty`);
+          return false;
+        }
+        if (!SUPPORTED.includes(file.type)) {
+          const label = file.type || "unknown type";
+          rejected.push(`${file.name} (${label}) is not a supported image format`);
+          return false;
+        }
+        // The upload card and the FAQ both state a 10MB cap, but nothing
+        // enforced it — a 500MB file was accepted and then crashed the tab.
+        if (file.size > MAX_BYTES) {
+          rejected.push(`${file.name} is larger than 10MB`);
+          return false;
+        }
+        return true;
+      });
 
-    // Validate file types
-    const validFiles = files.filter((file) => {
-      console.log("Checking file:", file.name, "Type:", file.type);
-      if (!file.type.startsWith("image/")) {
+      if (rejected.length > 0) {
+        // One toast for the batch; the old code fired one per rejected file.
         toast({
-          title: "Invalid file type",
-          description: `${file.name} is not an image file`,
+          title: rejected.length === 1 ? "File skipped" : `${rejected.length} files skipped`,
+          description: rejected.slice(0, 4).join("; ") + (rejected.length > 4 ? "…" : ""),
           variant: "destructive",
         });
-        return false;
       }
-      return true;
-    });
 
-    if (validFiles.length > 0) {
-      setImages((prev) => [...prev, ...validFiles]);
-      toast({
-        title: "Files added",
-        description: `${validFiles.length} image(s) added successfully`,
-      });
-    }
+      if (accepted.length > 0) {
+        setImages((prev) => [...prev, ...accepted]);
+        toast({
+          title: "Files added",
+          description: `${accepted.length} image(s) added successfully`,
+        });
+      }
+    },
+    [toast],
+  );
 
+  const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
+    addImages(Array.from(event.target.files || []));
     // Reset the input value to allow selecting the same file again
     if (fileInputRef.current) {
       fileInputRef.current.value = "";
@@ -99,32 +117,8 @@ export default function ImageToPdf() {
 
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
-    e.stopPropagation();
     setDragActive(false);
-
-    const files = Array.from(e.dataTransfer.files);
-    if (files.length === 0) return;
-
-    // Validate file types
-    const validFiles = files.filter((file) => {
-      if (!file.type.startsWith("image/")) {
-        toast({
-          title: "Invalid file type",
-          description: `${file.name} is not an image file`,
-          variant: "destructive",
-        });
-        return false;
-      }
-      return true;
-    });
-
-    if (validFiles.length > 0) {
-      setImages((prev) => [...prev, ...validFiles]);
-      toast({
-        title: "Files added",
-        description: `${validFiles.length} image(s) added successfully`,
-      });
-    }
+    addImages(Array.from(e.dataTransfer.files || []));
   };
 
   const removeImage = (index: number) => {
@@ -154,7 +148,6 @@ export default function ImageToPdf() {
     }
 
     setProcessing(true);
-    console.log("Starting PDF conversion with", images.length, "images");
 
     try {
       const pdf = new jsPDF();
@@ -162,68 +155,68 @@ export default function ImageToPdf() {
 
       for (let i = 0; i < images.length; i++) {
         const image = images[i];
-        console.log(`Processing image ${i + 1}:`, image.name);
 
-        // Create image URL and load it
         const imageUrl = URL.createObjectURL(image);
-        const img = new Image();
+        try {
+          const img = new Image();
+          await new Promise<void>((resolve, reject) => {
+            img.onload = () => resolve();
+            img.onerror = () => reject(new Error(`Could not read ${image.name}. It may be corrupt or an unsupported format.`));
+            img.src = imageUrl;
+          });
 
-        await new Promise((resolve, reject) => {
-          img.onload = () => {
-            console.log(`Image ${i + 1} loaded:`, img.width, "x", img.height);
+          const pdfWidth = pdf.internal.pageSize.getWidth();
+          const pdfHeight = pdf.internal.pageSize.getHeight();
+          const margin = 10;
 
-            try {
-              // Calculate dimensions to fit the page
-              const pdfWidth = pdf.internal.pageSize.getWidth();
-              const pdfHeight = pdf.internal.pageSize.getHeight();
-              const margin = 10;
-              const maxWidth = pdfWidth - 2 * margin;
-              const maxHeight = pdfHeight - 2 * margin;
+          // Draw onto a canvas first, for two reasons: the browser has
+          // already applied EXIF orientation to the decoded image (jsPDF
+          // embeds raw JPEG bytes and PDF viewers ignore EXIF, so portrait
+          // phone photos came out rotated AND squashed), and passing jsPDF a
+          // blob: URL makes it run a SYNCHRONOUS XHR plus a per-byte string
+          // build on the main thread, freezing the UI for every image.
+          const source = document.createElement("canvas");
+          const fitted = fitWithinCanvasBudget(img.naturalWidth, img.naturalHeight);
+          source.width = fitted.width;
+          source.height = fitted.height;
+          const sctx = source.getContext("2d");
+          if (!sctx) throw new Error("This browser could not allocate a canvas.");
+          sctx.drawImage(img, 0, 0, source.width, source.height);
 
-              let width = img.width;
-              let height = img.height;
-
-              // Scale down if image is larger than page
-              if (width > maxWidth || height > maxHeight) {
-                const ratio = Math.min(maxWidth / width, maxHeight / height);
-                width *= ratio;
-                height *= ratio;
-              }
-
-              // Center the image on the page
-              const x = (pdfWidth - width) / 2;
-              const y = (pdfHeight - height) / 2;
-
-              if (!isFirstPage) {
-                pdf.addPage();
-              }
-              isFirstPage = false;
-
-              pdf.addImage(imageUrl, "JPEG", x, y, width, height);
-              console.log(`Image ${i + 1} added to PDF`);
-              resolve(true);
-            } catch (error) {
-              console.error(`Error adding image ${i + 1} to PDF:`, error);
-              reject(error);
-            }
+          // Pixels are not millimetres. jsPDF defaults to mm, and the old code
+          // fed pixel counts straight in, so a 150px icon was placed as a
+          // 150mm box (~25 DPI) while only ever scaling DOWN.
+          const natural = {
+            width: pxToMm(source.width),
+            height: pxToMm(source.height),
           };
+          const { width, height } = scaleToFit(
+            natural.width,
+            natural.height,
+            pdfWidth - 2 * margin,
+            pdfHeight - 2 * margin,
+          );
 
-          img.onerror = () => {
-            console.error(`Failed to load image ${i + 1}:`, image.name);
-            reject(new Error(`Failed to load image: ${image.name}`));
-          };
+          const x = (pdfWidth - width) / 2;
+          const y = (pdfHeight - height) / 2;
 
-          img.src = imageUrl;
-        });
+          if (!isFirstPage) pdf.addPage();
+          isFirstPage = false;
 
-        // Clean up the object URL
-        URL.revokeObjectURL(imageUrl);
+          pdf.addImage(source, "JPEG", x, y, width, height);
+          // Release the backing store immediately; a batch of large photos
+          // otherwise holds every canvas until the loop ends.
+          source.width = source.height = 0;
+        } finally {
+          // Previously skipped whenever the image failed to load, leaking
+          // the object URL and pinning the blob.
+          URL.revokeObjectURL(imageUrl);
+        }
       }
 
       // Save the PDF
       const filename = `images-to-pdf-${Date.now()}.pdf`;
       pdf.save(filename);
-      console.log("PDF saved as:", filename);
 
       toast({
         title: "PDF created successfully!",
@@ -245,9 +238,7 @@ export default function ImageToPdf() {
   };
 
   const triggerFileInput = () => {
-    console.log("Trigger file input clicked");
     if (fileInputRef.current) {
-      console.log("File input ref found, triggering click");
       try {
         fileInputRef.current.click();
       } catch (error) {
@@ -266,7 +257,6 @@ export default function ImageToPdf() {
         tempInput.click();
       }
     } else {
-      console.log("File input ref not found");
       // Fallback: try to create a temporary file input
       const tempInput = document.createElement("input");
       tempInput.type = "file";
@@ -383,7 +373,11 @@ export default function ImageToPdf() {
                           size="sm"
                           variant="destructive"
                           onClick={() => removeImage(index)}
-                          className="absolute top-1 right-1 h-6 w-6 p-0 opacity-0 group-hover:opacity-100 transition-opacity"
+                          aria-label={`Remove ${image.name}`}
+                          // Always visible on coarse pointers: there is no
+                          // hover state on a phone, so the control was
+                          // invisible but still clickable.
+                          className="absolute top-1 right-1 h-9 w-9 p-0 opacity-100 transition-opacity md:h-6 md:w-6 md:opacity-0 md:group-hover:opacity-100"
                         >
                           <Trash2 className="h-3 w-3" />
                         </Button>

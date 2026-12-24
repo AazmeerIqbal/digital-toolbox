@@ -1,3 +1,4 @@
+import type { LucideIcon } from "lucide-react";
 import {
   FileImage,
   FileText,
@@ -19,7 +20,7 @@ export interface Tool {
   id: string;
   title: string;
   description: string;
-  icon: any;
+  icon: LucideIcon;
   route: string;
   category: "productivity" | "conversion" | "generation" | "utility";
   featured: boolean;

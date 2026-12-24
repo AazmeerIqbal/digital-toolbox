@@ -1,4 +1,7 @@
-﻿import { useState, useRef, useCallback } from "react";
+import {
+  useState, useRef, useCallback, useEffect, useMemo, useId,
+  cloneElement, isValidElement, type ReactElement,
+} from "react";
 import { motion } from "framer-motion";
 import { SEOHead } from "@/components/SEOHead";
 import { getSEOConfig } from "@/lib/seo-config";
@@ -8,11 +11,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  Download, Plus, Trash2, Camera, User, Briefcase,
-  GraduationCap, Wrench, FolderOpen, Award, Globe,
-  CheckCircle, Link,
-} from "lucide-react";
+import { Award, Briefcase, Camera, CheckCircle, Download, FileText, FolderOpen, Globe, GraduationCap, Link, Plus, Trash2, User, Wrench } from "lucide-react";
+import { renderResumeText } from "@/lib/tools/resume-pdf";
+import { safeStorage } from "@/lib/browser";
 import { useToast } from "@/hooks/use-toast";
 import { ToolLayout } from "@/components/ToolLayout";
 import jsPDF from "jspdf";
@@ -115,15 +116,11 @@ function ModernTemplate({ data, color }: { data: ResumeData; color: ThemeColor }
       {/* Sidebar */}
       <div style={sidebar}>
         {/* Photo */}
-        <div style={{ textAlign: "center", marginBottom: 20 }}>
-          {data.photo ? (
-            <img src={data.photo} alt="profile" style={{ width: 90, height: 90, borderRadius: "50%", objectFit: "cover", border: `3px solid ${color.light}` }} />
-          ) : (
-            <div style={{ width: 90, height: 90, borderRadius: "50%", background: "rgba(255,255,255,0.15)", margin: "0 auto", display: "flex", alignItems: "center", justifyContent: "center" }}>
-              <span style={{ fontSize: 36, color: "rgba(255,255,255,0.5)" }}>👤</span>
-            </div>
-          )}
-        </div>
+        {data.photo && (
+          <div style={{ textAlign: "center", marginBottom: 20 }}>
+            <img src={data.photo} alt="" style={{ width: 90, height: 90, borderRadius: "50%", objectFit: "cover", border: `3px solid ${color.light}` }} />
+          </div>
+        )}
 
         {/* Contact */}
         <div style={{ marginBottom: 20 }}>
@@ -570,21 +567,51 @@ function ResumeCanvas({ data, template, color }: { data: ResumeData; template: T
 // ─── Helper: labeled input ────────────────────────────────────────────────────
 
 function Field({ label, children, half = false }: { label: string; children: React.ReactNode; half?: boolean }) {
+  const id = useId();
+  // Associate the label with the control it describes. Cloning is the least
+  // invasive way to do this without rewriting ~30 call sites.
+  const control = isValidElement(children)
+    ? cloneElement(children as ReactElement<{ id?: string }>, { id })
+    : children;
+
   return (
     <div className={half ? "col-span-1" : "col-span-2"}>
-      <label className="text-xs font-medium text-muted-foreground mb-1 block">{label}</label>
-      {children}
+      <label htmlFor={id} className="text-xs font-medium text-muted-foreground mb-1 block">
+        {label}
+      </label>
+      {control}
     </div>
   );
 }
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 
+/** Only the keys of ResumeData whose value is an array. */
+type ArrayKeys = {
+  [K in keyof ResumeData]: ResumeData[K] extends unknown[] ? K : never;
+}[keyof ResumeData];
+
+const STORAGE_KEY = "resume-builder-v1";
+
 export default function ResumeBuilder() {
   const seoConfig = getSEOConfig("resume-builder");
-  const [data, setData] = useState<ResumeData>(EMPTY);
+  // A resume takes half an hour to fill in and nothing was persisted: a
+  // refresh, a crash, or one mis-click on a header link that does a full page
+  // load (Header's "Featured"/"All Tools" are plain anchors) wiped everything.
+  const [data, setData] = useState<ResumeData>(() => {
+    const stored = safeStorage.get(STORAGE_KEY);
+    if (!stored) return EMPTY;
+    try {
+      // Merge over EMPTY so a resume saved by an older version, missing newer
+      // fields, cannot produce undefined holes.
+      return { ...EMPTY, ...(JSON.parse(stored) as Partial<ResumeData>) };
+    } catch {
+      return EMPTY;
+    }
+  });
   const [template, setTemplate] = useState<TemplateId>("modern");
   const [colorIdx, setColorIdx] = useState(0);
+  const [savedAt, setSavedAt] = useState<number | null>(null);
   const [tab, setTab] = useState("personal");
   const [downloading, setDownloading] = useState(false);
   const captureRef = useRef<HTMLDivElement>(null);
@@ -593,6 +620,47 @@ export default function ResumeBuilder() {
   const { toast } = useToast();
 
   const color = COLORS[colorIdx];
+  const hasContent = useMemo(
+    () => JSON.stringify(data) !== JSON.stringify(EMPTY),
+    [data],
+  );
+
+  // Debounced autosave. The photo is a base64 data URL and can approach the
+  // 5MB origin quota on its own, so it is stored separately — a large photo
+  // must not be able to stop the text, which is the part that took the time,
+  // from being saved.
+  useEffect(() => {
+    if (!hasContent) return;
+    const id = setTimeout(() => {
+      const { photo, ...rest } = data;
+      const ok = safeStorage.set(STORAGE_KEY, JSON.stringify(rest));
+      if (photo) safeStorage.set(`${STORAGE_KEY}-photo`, photo);
+      if (ok) setSavedAt(Date.now());
+    }, 500);
+    return () => clearTimeout(id);
+  }, [data, hasContent]);
+
+  // Restore the separately-stored photo once on mount.
+  useEffect(() => {
+    const photo = safeStorage.get(`${STORAGE_KEY}-photo`);
+    if (photo) setData((prev) => (prev.photo ? prev : { ...prev, photo }));
+  }, []);
+
+  // Last line of defence if storage is full or unavailable.
+  useEffect(() => {
+    if (!hasContent) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [hasContent]);
+
+  const clearResume = useCallback(() => {
+    setData(EMPTY);
+    safeStorage.remove(STORAGE_KEY);
+    safeStorage.remove(`${STORAGE_KEY}-photo`);
+    setSavedAt(null);
+    toast({ title: "Resume cleared", description: "All fields have been reset." });
+  }, [toast]);
 
   // ─── Generic updaters ──────────────────────────────────────────────────────
 
@@ -600,20 +668,30 @@ export default function ResumeBuilder() {
     setData(prev => ({ ...prev, [key]: val }));
   }, []);
 
-  const setArr = useCallback(<K extends keyof ResumeData>(key: K, idx: number, val: Partial<ResumeData[K] extends (infer U)[] ? U : never>) => {
-    setData(prev => {
-      const arr = [...(prev[key] as any[])];
-      arr[idx] = { ...arr[idx], ...val };
-      return { ...prev, [key]: arr };
-    });
-  }, []);
+  const setArr = useCallback(
+    <K extends ArrayKeys>(key: K, idx: number, val: Partial<ResumeData[K][number]>) => {
+      setData(prev => {
+        const arr = [...prev[key]] as ResumeData[K][number][];
+        if (!arr[idx]) return prev;
+        arr[idx] = { ...arr[idx], ...val };
+        return { ...prev, [key]: arr };
+      });
+    },
+    [],
+  );
 
-  const addItem = useCallback(<K extends keyof ResumeData>(key: K, blank: any) => {
-    setData(prev => ({ ...prev, [key]: [...(prev[key] as any[]), blank] }));
-  }, []);
+  const addItem = useCallback(
+    <K extends ArrayKeys>(key: K, blank: ResumeData[K][number]) => {
+      setData(prev => ({ ...prev, [key]: [...prev[key], blank] }));
+    },
+    [],
+  );
 
-  const removeItem = useCallback(<K extends keyof ResumeData>(key: K, idx: number) => {
-    setData(prev => ({ ...prev, [key]: (prev[key] as any[]).filter((_: any, i: number) => i !== idx) }));
+  const removeItem = useCallback(<K extends ArrayKeys>(key: K, idx: number) => {
+    setData(prev => ({
+      ...prev,
+      [key]: (prev[key] as unknown[]).filter((_, i) => i !== idx),
+    }));
   }, []);
 
   // ─── Photo upload ──────────────────────────────────────────────────────────
@@ -632,6 +710,39 @@ export default function ResumeBuilder() {
   }, [set, toast]);
 
   // ─── PDF download ──────────────────────────────────────────────────────────
+
+  /**
+   * ATS-friendly export: a real text-layer PDF.
+   *
+   * The visual templates are rasterised to a JPEG, so that PDF contains no
+   * text objects and an Applicant Tracking System reads it as empty — while
+   * the page's own structured data claims "ATS-friendly formatting". This
+   * export makes that claim true.
+   */
+  const downloadAtsPDF = useCallback(async () => {
+    setDownloading(true);
+    try {
+      const { jsPDF } = await import("jspdf");
+      const pdf = new jsPDF({ unit: "pt", format: "a4", compress: true });
+      renderResumeText(pdf, data);
+
+      const base = (data.name || "").replace(/[\\/:*?"<>|]/g, "").trim().replace(/\s+/g, "_");
+      pdf.save(base ? `${base}_resume_ATS.pdf` : "resume_ATS.pdf");
+
+      toast({
+        title: "ATS resume downloaded",
+        description: "Real selectable text — searchable, copyable and machine-readable.",
+      });
+    } catch (err) {
+      toast({
+        variant: "destructive",
+        title: "Export failed",
+        description: err instanceof Error ? err.message : "Could not generate the PDF.",
+      });
+    } finally {
+      setDownloading(false);
+    }
+  }, [data, toast]);
 
   const downloadPDF = useCallback(async () => {
     const el = exportRef.current;
@@ -660,7 +771,11 @@ export default function ResumeBuilder() {
       const pdfH = pdf.internal.pageSize.getHeight();
       // Pixels of source canvas that correspond to one full A4 page
       const pageHpx = (pdfH / pdfW) * canvas.width;
-      const pageCount = Math.max(1, Math.ceil(canvas.height / pageHpx - 0.02)); // ignore tiny overflow → no blank trailing page
+      // An ABSOLUTE epsilon, not a proportional one. `- 0.02` was 2% of a
+      // page (~22 CSS px at A4), so content that overflowed by a single
+      // wrapped line was silently truncated and page 2 never emitted.
+      const EPSILON_PX = 4;
+      const pageCount = Math.max(1, Math.ceil((canvas.height - EPSILON_PX) / pageHpx));
 
       for (let p = 0; p < pageCount; p++) {
         const sliceCanvas = document.createElement("canvas");
@@ -676,8 +791,11 @@ export default function ResumeBuilder() {
         pdf.addImage(imgData, "JPEG", 0, 0, pdfW, pdfH);
       }
 
-      const fname = (data.name || "resume").replace(/[^a-zA-Z0-9\s]/g, "").trim().replace(/\s+/g, "_");
-      pdf.save(`${fname}_resume.pdf`);
+      // Strip only filesystem-unsafe characters. The old [^a-zA-Z0-9\s]
+      // filter turned "José Müller" into Jos_Mller and reduced "李明" to an
+      // empty string, producing "_resume.pdf".
+      const base = (data.name || "").replace(/[\\/:*?"<>|]/g, "").trim().replace(/\s+/g, "_");
+      pdf.save(base ? `${base}_resume.pdf` : "resume.pdf");
       toast({ title: "Downloaded!", description: "Your resume PDF is ready." });
     } catch (err) {
       console.error(err);
@@ -993,6 +1111,41 @@ export default function ResumeBuilder() {
                     <><Download className="h-5 w-5" /> Download PDF</>
                   )}
                 </Button>
+
+                <Button
+                  onClick={downloadAtsPDF}
+                  disabled={downloading}
+                  aria-busy={downloading}
+                  variant="outline"
+                  className="mt-2 w-full gap-2"
+                >
+                  <FileText className="h-5 w-5" />
+                  Download ATS version
+                </Button>
+                <p className="mt-2 text-xs text-muted-foreground">
+                  The styled PDF is an image of your resume. The ATS version is
+                  real selectable text, which is what applicant tracking
+                  systems read — send that one when applying online.
+                </p>
+
+                <div className="mt-3 flex items-center justify-between gap-3 text-xs text-muted-foreground">
+                  <span aria-live="polite">
+                    {savedAt
+                      ? "Saved in this browser"
+                      : hasContent
+                        ? "Saving…"
+                        : "Your work is saved automatically as you type"}
+                  </span>
+                  {hasContent && (
+                    <button
+                      type="button"
+                      onClick={clearResume}
+                      className="underline underline-offset-2 hover:text-foreground"
+                    >
+                      Clear resume
+                    </button>
+                  )}
+                </div>
               </div>
 
               {/* ── Right: Live Preview ── */}
@@ -1045,8 +1198,8 @@ export default function ResumeBuilder() {
                 "100% browser-based — nothing uploaded, nothing stored.",
               ]}
               faqs={[
-                { question: "Which template is best for ATS?", answer: "Classic and Minimal use single-column layouts which are most ATS-friendly. Modern's sidebar may cause some ATS systems to read columns out of order, but it looks the most impressive for human reviewers." },
-                { question: "Can I save my resume and edit it later?", answer: "Currently the form doesn't persist across browser sessions. Fill in all sections in one sitting and download the PDF. You can keep the PDF and re-enter content anytime." },
+                { question: "Which download should I send to an online application?", answer: "The ATS version. All three styled templates are captured as a high-resolution image, so they reproduce the design exactly but contain no text layer \u2014 an Applicant Tracking System reads them as a blank page. \u201CDownload ATS version\u201D produces the same content as real selectable text under standard headings, which parses correctly. Send the styled PDF when a human will read it." },
+                { question: "Can I save my resume and edit it later?", answer: "Yes. Everything you type is saved automatically in this browser and restored when you return, so you can close the tab and continue later. Nothing is uploaded \u2014 it stays on this device, and \u201CClear resume\u201D removes it." },
                 { question: "How do I add bullet points to my experience?", answer: "In the description field, put each achievement on its own line. The templates automatically format each line as a bullet point (▸ or •)." },
               ]}            />
 

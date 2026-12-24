@@ -69,9 +69,50 @@
     <meta name="msapplication-TileColor" content="#000000" />
     <meta name="application-name" content="Toolzaply" />
 
-    <!-- Preconnect to external domains for performance -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- Preconnect to the ad origin we actually use. The Google Fonts
+         preconnects were removed: nothing in the project loads a webfont,
+         so they were two wasted connections on every page. -->
+    <link rel="preconnect" href="https://pagead2.googlesyndication.com" crossorigin />
+
+    <!-- Consent Mode v2 defaults. This MUST run before the AdSense script:
+         it is what makes the banner's Decline button real. With these denied,
+         AdSense serves non-personalised ads and sets no advertising cookies
+         until the user accepts, at which point the app sends an update. -->
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag() { window.dataLayer.push(arguments); }
+      window.gtag = gtag;
+      gtag("consent", "default", {
+        ad_storage: "denied",
+        ad_user_data: "denied",
+        ad_personalization: "denied",
+        analytics_storage: "denied",
+        wait_for_update: 500
+      });
+      try {
+        if (localStorage.getItem("toolzaply-cookie-consent") === "accepted") {
+          gtag("consent", "update", {
+            ad_storage: "granted",
+            ad_user_data: "granted",
+            ad_personalization: "granted",
+            analytics_storage: "granted"
+          });
+        }
+      } catch (e) { /* storage blocked: stay denied */ }
+    </script>
+
+    <!-- Apply the saved theme before first paint. Without this a dark-mode
+         visitor saw the dark shell, then a flash to white once React mounted
+         with its "light" default. -->
+    <script>
+      try {
+        var t = localStorage.getItem("tools-theme") || "light";
+        var resolved = t === "system"
+          ? (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")
+          : t;
+        document.documentElement.classList.add(resolved);
+      } catch (e) { document.documentElement.classList.add("light"); }
+    </script>
 
     <!-- Google AdSense -->
     <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1763845209260560"
@@ -110,23 +151,19 @@
         -webkit-font-smoothing: antialiased;
         -moz-osx-font-smoothing: grayscale;
       }
-      @media (prefers-color-scheme: dark) {
-        html, body {
+      html.dark, html.dark body {
           background-color: #09090b;
           color: #f4f4f5;
-        }
-      }
+              }
       #root > header {
         border-bottom: 1px solid rgba(0, 0, 0, 0.08);
         padding: 1rem 1.5rem;
         background: rgba(255, 255, 255, 0.9);
       }
-      @media (prefers-color-scheme: dark) {
-        #root > header {
+      html.dark #root > header {
           border-bottom: 1px solid rgba(255, 255, 255, 0.1);
           background: rgba(9, 9, 11, 0.9);
-        }
-      }
+              }
       #root > header nav {
         max-width: 1200px;
         margin: 0 auto;
@@ -184,22 +221,18 @@
         border-radius: 0.75rem;
         padding: 1.25rem;
       }
-      @media (prefers-color-scheme: dark) {
-        #root > main ul li {
+      html.dark #root > main ul li {
           background: rgba(255, 255, 255, 0.03);
           border: 1px solid rgba(255, 255, 255, 0.08);
-        }
-      }
+              }
       #root > main ul li a {
         text-decoration: none;
         font-weight: 600;
         color: #4f46e5;
       }
-      @media (prefers-color-scheme: dark) {
-        #root > main ul li a {
+      html.dark #root > main ul li a {
           color: #818cf8;
-        }
-      }
+              }
       #root > footer {
         border-top: 1px solid rgba(0, 0, 0, 0.08);
         max-width: 1200px;
@@ -210,11 +243,9 @@
         gap: 2.5rem;
         font-size: 0.875rem;
       }
-      @media (prefers-color-scheme: dark) {
-        #root > footer {
+      html.dark #root > footer {
           border-top: 1px solid rgba(255, 255, 255, 0.1);
-        }
-      }
+              }
     </style>
   </head>
 

@@ -628,13 +628,13 @@ export const seoConfigs: Record<string, SEOConfig> = {
         "Free online resume builder with professional templates and PDF export. Create an ATS-friendly resume in minutes without registration or watermarks.",
         "/tools/resume-builder",
         "ProductivityApplication",
-        ["Multiple professional templates", "PDF download", "No watermark", "ATS-friendly formatting", "Skills, experience, education sections", "No account required"]
+        ["Multiple professional templates", "PDF download", "No watermark", "Dedicated ATS export with a real text layer", "Skills, experience, education sections", "No account required"]
       ),
       breadcrumb("Resume Builder", "/tools/resume-builder"),
       faqSchema([
         { q: "How do I build a resume online for free?", a: "Go to the Resume Builder on Toolzaply, select a template, fill in your personal info, work experience, education, and skills, then click Download PDF. Your resume is ready in minutes." },
         { q: "Is there a watermark on resumes created with Toolzaply?", a: "No. Resumes built and downloaded from Toolzaply are completely free of watermarks and logos." },
-        { q: "Are the resume templates ATS-compatible?", a: "Yes. The templates use clean, single-column layouts with standard section headings that Applicant Tracking Systems (ATS) can parse easily, improving your chances of passing automated screening." },
+        { q: "Are the resume templates ATS-compatible?", a: "Use the \u201CDownload ATS version\u201D button. It produces a PDF containing real, selectable text under standard section headings, which is what an Applicant Tracking System parses. The styled templates are rendered as a high-resolution image, so they look exactly as designed but carry no text layer \u2014 send the styled PDF to a human and the ATS version to an online application." },
         { q: "Can I download my resume as a PDF?", a: "Yes. After filling in your details, click the Download PDF button to get a print-ready PDF of your resume instantly." },
         { q: "Do I need to create an account to build a resume?", a: "No. The Resume Builder on Toolzaply works entirely in your browser with no account, no email, and no password required." },
       ]),
@@ -1253,6 +1253,16 @@ export const getSEOConfig = (toolId: string): SEOConfig => {
   if (normalized === "imagetopdf") return seoConfigs["image-to-pdf"];
   if (normalized === "pdftools") return seoConfigs["pdf-tools"];
   if (normalized === "qrtools" || normalized === "qr-generator") return seoConfigs["qr-tools"];
+  // Falling back to the homepage config silently ships the homepage canonical
+  // on a tool page, which tells Google the page is a duplicate of "/". Four
+  // tools shipped that way. Make the next typo impossible to miss.
+  if (import.meta.env.DEV) {
+    console.warn(
+      `[seo-config] No entry for "${toolId}" — falling back to the homepage ` +
+        `config, which will emit the wrong canonical URL. Add "${normalized}" ` +
+        `to seoConfigs or add an alias in getSEOConfig.`,
+    );
+  }
   return seoConfigs.home;
 };
 

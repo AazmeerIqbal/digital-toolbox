@@ -1,4 +1,9 @@
-﻿import { useState, useEffect } from "react";
+﻿import { useState } from "react";
+import {
+  formatDuration,
+  playChime,
+  useWallClockTimer,
+} from "@/hooks/use-wall-clock-timer";
 import { motion } from "framer-motion";
 import {
   Card,
@@ -17,73 +22,31 @@ import { ToolExplanation } from "@/components/ToolExplanation";
 import { ToolGuide } from "@/components/ToolGuide";
 
 export default function TimerTools() {
-  const seoConfig = getSEOConfig("timertools");
-  const [pomodoroTime, setPomodoroTime] = useState(25 * 60); // 25 minutes
-  const [pomodoroRunning, setPomodoroRunning] = useState(false);
-  const [stopwatchTime, setStopwatchTime] = useState(0);
-  const [stopwatchRunning, setStopwatchRunning] = useState(false);
+  const seoConfig = getSEOConfig("timer-tools");
   const [countdownMinutes, setCountdownMinutes] = useState(5);
-  const [countdownTime, setCountdownTime] = useState(5 * 60);
-  const [countdownRunning, setCountdownRunning] = useState(false);
+  const [minutesDraft, setMinutesDraft] = useState("5");
 
-  useEffect(() => {
-    if (!pomodoroRunning) return;
-    const interval = setInterval(() => {
-      setPomodoroTime((time) => {
-        if (time <= 1) {
-          setPomodoroRunning(false);
-          return 0;
-        }
-        return time - 1;
-      });
-    }, 1000);
-    return () => clearInterval(interval);
-  }, [pomodoroRunning]);
+  const pomodoro = useWallClockTimer(25 * 60, "down", playChime);
+  const stopwatch = useWallClockTimer(0, "up");
+  const countdown = useWallClockTimer(countdownMinutes * 60, "down", playChime);
 
-  useEffect(() => {
-    if (!stopwatchRunning) return;
-    const interval = setInterval(() => {
-      setStopwatchTime((time) => time + 1);
-    }, 1000);
-    return () => clearInterval(interval);
-  }, [stopwatchRunning]);
+  const pomodoroTime = Math.ceil(pomodoro.seconds);
+  const stopwatchTime = Math.floor(stopwatch.seconds);
+  const countdownTime = Math.ceil(countdown.seconds);
+  const pomodoroRunning = pomodoro.running;
+  const stopwatchRunning = stopwatch.running;
+  const countdownRunning = countdown.running;
 
-  useEffect(() => {
-    if (!countdownRunning) return;
-    const interval = setInterval(() => {
-      setCountdownTime((time) => {
-        if (time <= 1) {
-          setCountdownRunning(false);
-          return 0;
-        }
-        return time - 1;
-      });
-    }, 1000);
-    return () => clearInterval(interval);
-  }, [countdownRunning]);
+  const formatTime = formatDuration;
 
-  const formatTime = (seconds: number) => {
-    const mins = Math.floor(seconds / 60);
-    const secs = seconds % 60;
-    return `${mins.toString().padStart(2, "0")}:${secs
-      .toString()
-      .padStart(2, "0")}`;
-  };
+  const resetPomodoro = () => pomodoro.reset(25 * 60);
+  const resetStopwatch = () => stopwatch.reset(0);
+  const resetCountdown = () => countdown.reset(countdownMinutes * 60);
 
-  const resetPomodoro = () => {
-    setPomodoroRunning(false);
-    setPomodoroTime(25 * 60);
-  };
 
-  const resetStopwatch = () => {
-    setStopwatchRunning(false);
-    setStopwatchTime(0);
-  };
 
-  const resetCountdown = () => {
-    setCountdownRunning(false);
-    setCountdownTime(countdownMinutes * 60);
-  };
+
+
 
   return (
     <>
@@ -130,7 +93,7 @@ export default function TimerTools() {
 
                     <div className="flex gap-2">
                       <Button
-                        onClick={() => setPomodoroRunning(!pomodoroRunning)}
+                        onClick={pomodoro.toggle}
                         disabled={pomodoroTime === 0}
                         className="flex-1"
                       >
@@ -171,7 +134,7 @@ export default function TimerTools() {
 
                     <div className="flex gap-2">
                       <Button
-                        onClick={() => setStopwatchRunning(!stopwatchRunning)}
+                        onClick={stopwatch.toggle}
                         className="flex-1"
                       >
                         {stopwatchRunning ? (
@@ -210,10 +173,20 @@ export default function TimerTools() {
                     >
                       {formatTime(countdownTime)}
                     </div>
+                    <div
+                      role="timer"
+                      aria-live="polite"
+                      aria-atomic="true"
+                      className="sr-only"
+                    >
+                      {countdown.finished
+                        ? "Countdown finished"
+                        : `${countdownTime} seconds remaining`}
+                    </div>
 
                     <div className="flex gap-2">
                       <Button
-                        onClick={() => setCountdownRunning(!countdownRunning)}
+                        onClick={countdown.toggle}
                         disabled={countdownTime === 0}
                         className="flex-1"
                       >
@@ -229,24 +202,34 @@ export default function TimerTools() {
                     </div>
 
                     <div className="space-y-2">
+                      <label htmlFor="countdown-minutes" className="sr-only">
+                        Countdown duration in minutes
+                      </label>
                       <Input
+                        id="countdown-minutes"
                         type="number"
+                        inputMode="numeric"
                         min="1"
                         max="60"
-                        value={countdownMinutes}
-                        onChange={(e) => {
-                          const minutes = parseInt(e.target.value) || 1;
-                          setCountdownMinutes(minutes);
-                          if (!countdownRunning) {
-                            setCountdownTime(minutes * 60);
-                          }
+                        // Hold the raw string so the field can be emptied
+                        // while retyping; clamp on commit rather than on
+                        // every keystroke.
+                        value={minutesDraft}
+                        onChange={(e) => setMinutesDraft(e.target.value)}
+                        onBlur={() => {
+                          const n = Number(minutesDraft);
+                          const clamped = Number.isFinite(n)
+                            ? Math.min(60, Math.max(1, Math.round(n)))
+                            : countdownMinutes;
+                          setMinutesDraft(String(clamped));
+                          setCountdownMinutes(clamped);
+                          if (!countdownRunning) countdown.reset(clamped * 60);
                         }}
+                        onWheel={(e) => (e.target as HTMLElement).blur()}
                         disabled={countdownRunning}
                         className="text-center"
                       />
-                      <div className="text-xs text-muted-foreground">
-                        {countdownTime === 0 ? "Time's up!" : "Minutes"}
-                      </div>
+                      <div className="text-xs text-muted-foreground">Minutes</div>
                     </div>
                   </div>
                 </CardContent>
@@ -276,7 +259,7 @@ export default function TimerTools() {
                 },
                 {
                   question: "Does the timer continue running if I switch browser tabs?",
-                  answer: "Yes. The timer uses JavaScript's setInterval API which continues counting even when the tab is not in focus. However, some mobile browsers may throttle or pause inactive tabs to save battery."
+                  answer: "Yes, and accurately. The timers record a wall-clock timestamp rather than counting ticks, so the elapsed time is always derived from the real clock. Browsers throttle background tabs heavily — desktop Chrome drops to once a minute after a few minutes hidden, and mobile browsers suspend them outright — which makes a tick-counting timer finish late. Here throttling only means the on-screen digits refresh less often; the reading is correct the instant you return to the tab, and the completion chime still fires."
                 },
                 {
                   question: "Can I customize the Pomodoro duration?",

@@ -1,9 +1,14 @@
-﻿import { ToolLayout } from "@/components/ToolLayout";
+import { ToolLayout } from "@/components/ToolLayout";
 import { SEOHead } from "@/components/SEOHead";
 import { getSEOConfig } from "@/lib/seo-config";
 import { ToolExplanation } from "@/components/ToolExplanation";
 import { ToolGuide } from "@/components/ToolGuide";
 import { useState } from "react";
+import {
+  calculateAge as computeAge,
+  parseLocalDate,
+  todayInputValue,
+} from "@/lib/tools/age";
 import { motion } from "framer-motion";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -25,7 +30,7 @@ interface AgeData {
 }
 
 export default function AgeCalculator() {
-  const seoConfig = getSEOConfig("agecalculator");
+  const seoConfig = getSEOConfig("age-calculator");
   const [birthDate, setBirthDate] = useState('');
   const [ageData, setAgeData] = useState<AgeData | null>(null);
 
@@ -60,70 +65,48 @@ export default function AgeCalculator() {
     return "Unknown";
   };
 
-  const getDayOfWeek = (date: Date): string => {
-    const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-    return days[date.getDay()];
-  };
+  const [error, setError] = useState<string | null>(null);
 
   const calculateAge = () => {
-    if (!birthDate) return;
+    setError(null);
 
-    const birth = new Date(birthDate);
-    const now = new Date();
-    
-    let years = now.getFullYear() - birth.getFullYear();
-    let months = now.getMonth() - birth.getMonth();
-    let days = now.getDate() - birth.getDate();
-
-    if (days < 0) {
-      months--;
-      const lastMonth = new Date(now.getFullYear(), now.getMonth(), 0);
-      days += lastMonth.getDate();
+    // Parsed as a LOCAL date; `new Date("2000-01-01")` is UTC midnight and
+    // lands on the previous day for every negative UTC offset.
+    const birth = parseLocalDate(birthDate);
+    if (!birth) {
+      setError("Enter a valid date.");
+      setAgeData(null);
+      return;
     }
 
-    if (months < 0) {
-      years--;
-      months += 12;
+    const age = computeAge(birth);
+    if (!age) {
+      setError("That date is in the future — enter your date of birth.");
+      setAgeData(null);
+      return;
     }
 
-    const totalDays = Math.floor((now.getTime() - birth.getTime()) / (1000 * 60 * 60 * 24));
-    const totalHours = totalDays * 24;
-    const totalMinutes = totalHours * 60;
-    const hours = Math.floor((now.getTime() - birth.getTime()) / (1000 * 60 * 60)) % 24;
-    const minutes = Math.floor((now.getTime() - birth.getTime()) / (1000 * 60)) % 60;
-
-    // Next birthday calculation
-    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const nextBirthday = new Date(now.getFullYear(), birth.getMonth(), birth.getDate());
-    const isBirthdayToday = nextBirthday.getTime() === today.getTime();
-    if (!isBirthdayToday && nextBirthday < today) {
-      nextBirthday.setFullYear(now.getFullYear() + 1);
-    }
-    const daysToNextBirthday = isBirthdayToday
-      ? 0
-      : Math.ceil((nextBirthday.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
-
-    const zodiacSign = getZodiacSign(birth.getMonth() + 1, birth.getDate());
-    const dayOfWeek = getDayOfWeek(birth);
-
+    const ms = Date.now() - birth.getTime();
     setAgeData({
-      years,
-      months,
-      days,
-      hours,
-      minutes,
-      totalDays,
-      totalHours,
-      totalMinutes,
-      zodiacSign,
-      dayOfWeek,
-      nextBirthday: daysToNextBirthday
+      years: age.years,
+      months: age.months,
+      days: age.days,
+      hours: Math.floor(ms / 3_600_000) % 24,
+      minutes: Math.floor(ms / 60_000) % 60,
+      totalDays: age.totalDays,
+      // Derived from the real elapsed time, not from a floored day count
+      // multiplied up, which carried no extra information.
+      totalHours: Math.floor(ms / 3_600_000),
+      totalMinutes: Math.floor(ms / 60_000),
+      zodiacSign: getZodiacSign(birth.getMonth() + 1, birth.getDate()),
+      dayOfWeek: age.weekday,
+      nextBirthday: age.daysToNextBirthday,
     });
   };
 
   const funFacts = ageData ? [
     `You've been alive for ${ageData.totalDays.toLocaleString()} days!`,
-    `That's ${ageData.totalHours.toLocaleString()} hours!`,
+    `That's ${ageData.totalHours.toLocaleString()} hours since midnight on your birth date!`,
     `Or ${ageData.totalMinutes.toLocaleString()} minutes!`,
     `You were born on a ${ageData.dayOfWeek}`,
     `Your zodiac sign is ${ageData.zodiacSign}`,
@@ -160,21 +143,36 @@ export default function AgeCalculator() {
               <CardContent className="space-y-6">
                 <div className="flex flex-col md:flex-row gap-4 items-end">
                   <div className="flex-1">
-                    <label className="text-sm font-medium mb-2 block">Birth Date</label>
+                    <label htmlFor="birth-date" className="text-sm font-medium mb-2 block">
+                      Birth Date
+                    </label>
                     <Input
+                      id="birth-date"
                       type="date"
                       value={birthDate}
-                      onChange={(e) => setBirthDate(e.target.value)}
-                      max={new Date().toISOString().split('T')[0]}
+                      onChange={(e) => {
+                        setBirthDate(e.target.value);
+                        // Otherwise the previous result stays on screen,
+                        // silently describing a different date.
+                        setAgeData(null);
+                        setError(null);
+                      }}
+                      max={todayInputValue()}
                     />
                   </div>
                   <Button onClick={calculateAge} disabled={!birthDate} className="bg-primary text-primary-foreground hover:bg-primary/90">
                     Calculate Age
                   </Button>
                 </div>
+                {error && (
+                  <p role="alert" className="text-sm text-destructive">
+                    {error}
+                  </p>
+                )}
               </CardContent>
             </Card>
 
+            <div role="status" aria-live="polite">
             {ageData && (
               <>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
@@ -262,6 +260,8 @@ export default function AgeCalculator() {
                 </div>
               </>
             )}
+
+            </div>
 
             <ToolExplanation
               title="Age Calculator"

@@ -223,23 +223,36 @@ export default function TypingTest() {
 
   // ─── Timer ─────────────────────────────────────────────────────────────────
 
+  // Read the live values through refs so the interval is created once per
+  // test rather than on every keystroke.
+  const inputRef2 = useRef(userInput);
+  inputRef2.current = userInput;
+  const errorsRef = useRef(errors);
+  errorsRef.current = errors;
+  const lastSample = useRef(0);
+
   useEffect(() => {
     if (!started || finished || !startTime) return;
+    lastSample.current = 0;
+
     const interval = setInterval(() => {
       const secs = (Date.now() - startTime) / 1000;
       setElapsed(secs);
 
-      // Sample live WPM each tick for consistency metric
-      const { netWpm } = computeStats(userInput, errors, secs);
-      if (secs > 2) wpmSamples.current.push(netWpm);
+      // Sample at a fixed one-second cadence. Sampling per tick biased the
+      // consistency score towards whatever happened during pauses.
+      if (secs > 2 && secs - lastSample.current >= 1) {
+        lastSample.current = secs;
+        const { netWpm } = computeStats(inputRef2.current, errorsRef.current, secs);
+        wpmSamples.current.push(netWpm);
+      }
 
-      // Time-mode end condition
       if (mode === "time" && secs >= duration) {
-        finishTest(duration, userInput, errors);
+        finishTest(duration, inputRef2.current, errorsRef.current);
       }
     }, 200);
     return () => clearInterval(interval);
-  }, [started, finished, startTime, mode, duration, userInput, errors, computeStats, finishTest]);
+  }, [started, finished, startTime, mode, duration, computeStats, finishTest]);
 
   // ─── Input handling — auto-start on first keystroke ──────────────────────────
 
@@ -294,20 +307,22 @@ export default function TypingTest() {
 
   // Keep caret visible — scroll text box as the user advances
   useEffect(() => {
-    caretRef.current?.scrollIntoView({ block: "center", behavior: "smooth" });
+    caretRef.current?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "auto" });
   }, [userInput.length]);
 
   // ─── Live stats ────────────────────────────────────────────────────────────
 
   const liveStats = useMemo(() => {
     if (!started || !startTime) return { wpm: 0, accuracy: 100 };
-    const secs = Math.max((Date.now() - startTime) / 1000, 0.5);
+    // Derived from `elapsed` rather than Date.now(), so the memo is pure and
+    // the displayed WPM always agrees with the displayed clock.
+    const secs = Math.max(elapsed, 0.5);
     const { netWpm, accuracy } = computeStats(userInput, errors, secs);
     return { wpm: netWpm, accuracy };
   }, [started, startTime, userInput, errors, elapsed, computeStats]);
 
   const timeLeft = mode === "time" ? Math.max(0, Math.ceil(duration - elapsed)) : null;
-  const wordsTyped = userInput.length === 0 ? 0 : userInput.trimEnd().split(/\s+/).length;
+  const wordsTyped = userInput.trim() === "" ? 0 : userInput.trim().split(/\s+/).length;
   const totalWords = text.split(/\s+/).length;
 
   // ─── Render text with per-char coloring ───────────────────────────────────
@@ -427,6 +442,8 @@ export default function TypingTest() {
                   value={userInput}
                   onChange={handleInput}
                   onPaste={(e) => e.preventDefault()}
+                  onDrop={(e) => e.preventDefault()}
+                  onDragOver={(e) => e.preventDefault()}
                   placeholder={started ? "" : "Start typing to begin the test…"}
                   className="w-full p-3 border rounded-lg text-lg font-mono focus:outline-none focus:ring-2 focus:ring-primary bg-background text-foreground"
                   autoCorrect="off"

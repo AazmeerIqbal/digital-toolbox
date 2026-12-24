@@ -10,6 +10,11 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Palette, Copy, Shuffle } from "lucide-react";
+import {
+  generateHarmony, hexToHsl, hexToRgb, normalizeHex, rgbToCmyk, wcagCheck,
+  type HarmonyName,
+} from "@/lib/tools/color";
+import { copyText } from "@/lib/browser";
 import { useToast } from "@/hooks/use-toast";
 import { ToolLayout } from "@/components/ToolLayout";
 import { SEOHead } from "@/components/SEOHead";
@@ -22,86 +27,43 @@ import { InContentAd } from "@/components/AdSense";
 export default function ColorTools() {
   const seoConfig = getSEOConfig("color-tools");
   const [selectedColor, setSelectedColor] = useState("#3b82f6");
+  // A separate draft so a half-typed value does not blank the output cards
+  // or reset the native picker to black mid-keystroke.
+  const [hexDraft, setHexDraft] = useState("#3b82f6");
   const [palette, setPalette] = useState<string[]>([]);
+  const [harmony, setHarmony] = useState<HarmonyName>("complementary");
+  const [contrastBg, setContrastBg] = useState("#ffffff");
   const { toast } = useToast();
 
-  const hexToRgb = (hex: string) => {
-    const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
-    return result
-      ? {
-          r: parseInt(result[1], 16),
-          g: parseInt(result[2], 16),
-          b: parseInt(result[3], 16),
-        }
-      : null;
+  const copyToClipboard = async (value: string, format: string) => {
+    // Never awaited or caught before, so a rejected write still showed
+    // "Copied!" and the user pasted stale clipboard content.
+    const result = await copyText(value);
+    toast(
+      result.ok
+        ? { title: "Copied!", description: `${format} copied to clipboard` }
+        : {
+            variant: "destructive",
+            title: "Copy failed",
+            description: "Select the value and press Ctrl+C instead.",
+          },
+    );
   };
 
-  const hexToHsl = (hex: string) => {
-    const rgb = hexToRgb(hex);
-    if (!rgb) return null;
+  const normalized = normalizeHex(hexDraft) ?? normalizeHex(selectedColor);
+  const rgb = normalized ? hexToRgb(normalized) : null;
+  const hsl = normalized ? hexToHsl(normalized) : null;
+  const cmyk = rgb ? rgbToCmyk(rgb) : null;
 
-    const r = rgb.r / 255;
-    const g = rgb.g / 255;
-    const b = rgb.b / 255;
-
-    const max = Math.max(r, g, b);
-    const min = Math.min(r, g, b);
-    let h = 0,
-      s = 0,
-      l = (max + min) / 2;
-
-    if (max === min) {
-      h = s = 0;
-    } else {
-      const d = max - min;
-      s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
-
-      switch (max) {
-        case r:
-          h = (g - b) / d + (g < b ? 6 : 0);
-          break;
-        case g:
-          h = (b - r) / d + 2;
-          break;
-        case b:
-          h = (r - g) / d + 4;
-          break;
-      }
-      h /= 6;
-    }
-
-    return {
-      h: Math.round(h * 360),
-      s: Math.round(s * 100),
-      l: Math.round(l * 100),
-    };
-  };
+  const contrastRgb = hexToRgb(contrastBg);
+  const wcag = rgb && contrastRgb ? wcagCheck(rgb, contrastRgb) : null;
 
   const generatePalette = () => {
-    const baseHue = Math.floor(Math.random() * 360);
-    const colors = [];
-
-    for (let i = 0; i < 5; i++) {
-      const hue = (baseHue + i * 72) % 360;
-      const saturation = 70 + Math.floor(Math.random() * 30);
-      const lightness = 45 + Math.floor(Math.random() * 20);
-
-      colors.push(`hsl(${hue}, ${saturation}%, ${lightness}%)`);
-    }
-
-    setPalette(colors);
+    // Derived from the chosen colour; the old version picked a fresh random
+    // hue on every click and ignored the user's selection entirely.
+    setPalette(generateHarmony(normalized ?? selectedColor, harmony));
   };
 
-  const copyToClipboard = (value: string, format: string) => {
-    navigator.clipboard.writeText(value);
-    toast({
-      title: "Copied!",
-      description: `${format} copied to clipboard`,
-    });
-  };
-
-  const rgb = hexToRgb(selectedColor);
-  const hsl = hexToHsl(selectedColor);
 
   // Gradient gallery data and helpers
   type Gradient = {
@@ -320,22 +282,44 @@ export default function ColorTools() {
                 <div className="space-y-4">
                   <div className="flex items-center gap-4">
                     <input
+                      id="color-picker"
                       type="color"
-                      value={selectedColor}
-                      onChange={(e) => setSelectedColor(e.target.value)}
+                      aria-label="Pick a colour"
+                      // Driven by the normalised value: <input type="color">
+                      // coerces anything that is not #rrggbb to black, so a
+                      // half-typed hex made the swatch flash black.
+                      value={normalized ?? "#000000"}
+                      onChange={(e) => {
+                        setSelectedColor(e.target.value);
+                        setHexDraft(e.target.value);
+                      }}
                       className="w-16 h-16 rounded-lg border border-border cursor-pointer"
                     />
                     <div
                       className="flex-1 h-16 rounded-lg border border-border"
-                      style={{ backgroundColor: selectedColor }}
+                      style={{ backgroundColor: normalized ?? "transparent" }}
                     />
                   </div>
 
+                  <label htmlFor="hex-input" className="block text-sm font-medium">
+                    Hex value
+                  </label>
                   <Input
-                    value={selectedColor}
-                    onChange={(e) => setSelectedColor(e.target.value)}
-                    placeholder="#000000"
+                    id="hex-input"
+                    value={hexDraft}
+                    onChange={(e) => {
+                      setHexDraft(e.target.value);
+                      const ok = normalizeHex(e.target.value);
+                      if (ok) setSelectedColor(ok);
+                    }}
+                    aria-invalid={hexDraft.trim() !== "" && !normalizeHex(hexDraft)}
+                    placeholder="#3b82f6 or #f00"
                   />
+                  {hexDraft.trim() !== "" && !normalizeHex(hexDraft) && (
+                    <p role="alert" className="text-sm text-destructive">
+                      Not a valid hex colour. Try #3b82f6, #f00, or 3b82f6.
+                    </p>
+                  )}
                 </div>
               </CardContent>
             </Card>
@@ -353,13 +337,13 @@ export default function ColorTools() {
                   <div className="flex items-center justify-between p-3 bg-muted rounded-lg">
                     <div>
                       <div className="font-medium">HEX</div>
-                      <div className="text-sm font-mono">{selectedColor}</div>
+                      <div className="text-sm font-mono">{normalized ?? "—"}</div>
                     </div>
                     <Button
                       size="sm"
                       variant="outline"
                       onClick={() =>
-                        copyToClipboard(selectedColor, "HEX value")
+                        copyToClipboard(normalized ?? "", "HEX value")
                       }
                     >
                       <Copy className="h-4 w-4" />
@@ -411,7 +395,96 @@ export default function ColorTools() {
                       </Button>
                     </div>
                   )}
+
+                  {cmyk && (
+                    <div className="flex items-center justify-between p-3 bg-muted rounded-lg">
+                      <div>
+                        <div className="font-medium">CMYK</div>
+                        <div className="text-sm font-mono">
+                          cmyk({cmyk.c}%, {cmyk.m}%, {cmyk.y}%, {cmyk.k}%)
+                        </div>
+                      </div>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        aria-label="Copy CMYK value"
+                        onClick={() =>
+                          copyToClipboard(
+                            `cmyk(${cmyk.c}%, ${cmyk.m}%, ${cmyk.y}%, ${cmyk.k}%)`,
+                            "CMYK value",
+                          )
+                        }
+                      >
+                        <Copy className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  )}
                 </div>
+              </CardContent>
+            </Card>
+
+            {/* Contrast checker — advertised in the page metadata but never
+                actually implemented. */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Contrast Checker</CardTitle>
+                <CardDescription>
+                  WCAG contrast of the selected colour against a background
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="flex items-center gap-3">
+                  <label htmlFor="contrast-bg" className="text-sm font-medium">
+                    Background
+                  </label>
+                  <input
+                    id="contrast-bg"
+                    type="color"
+                    value={contrastBg}
+                    onChange={(e) => setContrastBg(e.target.value)}
+                    className="h-10 w-16 cursor-pointer rounded border border-border"
+                  />
+                  <span className="font-mono text-sm text-muted-foreground">
+                    {contrastBg}
+                  </span>
+                </div>
+
+                {wcag && normalized && (
+                  <div aria-live="polite" className="space-y-3">
+                    <div
+                      className="rounded-lg border border-border p-4 text-center"
+                      style={{ background: contrastBg, color: normalized }}
+                    >
+                      <span className="text-base">Normal text sample</span>
+                      <span className="ml-3 text-2xl font-bold">Large</span>
+                    </div>
+
+                    <p className="text-2xl font-bold">
+                      {wcag.ratio.toFixed(2)}:1
+                    </p>
+
+                    <ul className="grid grid-cols-2 gap-2 text-sm">
+                      {[
+                        ["AA normal", wcag.aaNormal],
+                        ["AA large", wcag.aaLarge],
+                        ["AAA normal", wcag.aaaNormal],
+                        ["AAA large", wcag.aaaLarge],
+                      ].map(([label, pass]) => (
+                        <li
+                          key={label as string}
+                          className={`rounded-md px-3 py-2 ${
+                            pass
+                              ? "bg-green-100 text-green-900 dark:bg-green-950 dark:text-green-200"
+                              : "bg-red-100 text-red-900 dark:bg-red-950 dark:text-red-200"
+                          }`}
+                        >
+                          {/* Text, not colour alone, carries the result. */}
+                          {pass ? "Pass" : "Fail"} — {label as string}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
               </CardContent>
             </Card>
           </div>
@@ -429,24 +502,44 @@ export default function ColorTools() {
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
-                <Button onClick={generatePalette} className="w-full">
-                  <Shuffle className="mr-2 h-4 w-4" />
-                  Generate Random Palette
-                </Button>
+                <div className="space-y-3">
+                  <label htmlFor="harmony" className="block text-sm font-medium">
+                    Harmony
+                  </label>
+                  <select
+                    id="harmony"
+                    value={harmony}
+                    onChange={(e) => setHarmony(e.target.value as HarmonyName)}
+                    className="w-full rounded-lg border border-border bg-background p-2"
+                  >
+                    <option value="complementary">Complementary</option>
+                    <option value="analogous">Analogous</option>
+                    <option value="triadic">Triadic</option>
+                    <option value="split-complementary">Split complementary</option>
+                    <option value="tetradic">Tetradic</option>
+                    <option value="monochromatic">Monochromatic</option>
+                  </select>
+                  <Button onClick={generatePalette} className="w-full">
+                    <Shuffle className="mr-2 h-4 w-4" />
+                    Generate palette from this colour
+                  </Button>
+                </div>
 
                 {palette.length > 0 && (
-                  <div className="grid grid-cols-5 gap-2">
+                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2">
                     {palette.map((color, index) => (
-                      <div
-                        key={index}
-                        className="h-20 rounded-lg border border-border cursor-pointer flex items-end justify-center pb-2"
+                      <button
+                        type="button"
+                        key={`${color}-${index}`}
+                        className="h-20 rounded-lg border border-border flex items-end justify-center pb-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                         style={{ backgroundColor: color }}
+                        aria-label={`Copy ${color}`}
                         onClick={() => copyToClipboard(color, "Color value")}
                       >
-                        <span className="text-xs text-white bg-black/50 px-2 py-1 rounded">
-                          Click to copy
+                        <span className="text-[10px] text-white bg-black/60 px-1.5 py-0.5 rounded font-mono">
+                          {color}
                         </span>
-                      </div>
+                      </button>
                     ))}
                   </div>
                 )}
