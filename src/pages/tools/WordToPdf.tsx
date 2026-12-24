@@ -50,9 +50,11 @@ export default function WordToPdf() {
     if (!previewContainerRef.current) return;
     const { renderAsync } = await import("docx-preview");
     previewContainerRef.current.innerHTML = "";
-    await renderAsync(arrayBuffer, previewContainerRef.current, undefined, {
+    // Styles go inside the container, so clearing innerHTML above also
+    // discards the previous document's stylesheet instead of accumulating
+    // one in <head> per render.
+    await renderAsync(arrayBuffer, previewContainerRef.current, previewContainerRef.current, {
       className: "docx-preview",
-      injectStylesheet: true,
       ignoreWidth: false,
       ignoreHeight: false,
       ignoreFonts: false,
@@ -133,9 +135,11 @@ export default function WordToPdf() {
       // Paged render — identical settings to the on-screen preview, so the
       // PDF gets exactly the same pagination the user sees (and the same
       // page count as Word).
-      await renderAsync(doc.arrayBuffer, offscreen, undefined, {
-        className: "docx",
-        injectStylesheet: true,
+      // Same className as the preview so the export is styled by the same
+      // rules the user approved on screen, and scoped to the offscreen node
+      // so it is removed with it.
+      await renderAsync(doc.arrayBuffer, offscreen, offscreen, {
+        className: "docx-preview",
         ignoreWidth: false,
         ignoreHeight: false,
         ignoreFonts: false,

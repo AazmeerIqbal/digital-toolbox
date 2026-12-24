@@ -1,4 +1,6 @@
-﻿import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, useDeferredValue } from "react";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import { motion } from "framer-motion";
 import {
   Card,
@@ -9,7 +11,9 @@ import {
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Edit3, Eye, Download, Save } from "lucide-react";
+import { Edit3, Eye, Download, Save, Check } from "lucide-react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { downloadText, safeStorage } from "@/lib/browser";
 import { useToast } from "@/hooks/use-toast";
 import { ToolLayout } from "@/components/ToolLayout";
 import { SEOHead } from "@/components/SEOHead";
@@ -17,119 +21,58 @@ import { getSEOConfig } from "@/lib/seo-config";
 import { ToolExplanation } from "@/components/ToolExplanation";
 import { ToolGuide } from "@/components/ToolGuide";
 
+const STORAGE_KEY = "markdown-content";
+
 export default function MarkdownEditor() {
   const seoConfig = getSEOConfig("markdown-editor");
   const [markdown, setMarkdown] = useState("");
-  const [preview, setPreview] = useState("");
+  const [saved, setSaved] = useState(true);
   const { toast } = useToast();
+  // Defer the preview so a keystroke paints immediately even on a large
+  // document; React renders the editor first and the preview when idle.
+  const deferredMarkdown = useDeferredValue(markdown);
+  const loaded = useRef(false);
 
   useEffect(() => {
-    // Load saved content from localStorage
-    const saved = localStorage.getItem("markdown-content");
-    if (saved) {
-      setMarkdown(saved);
-    }
+    const stored = safeStorage.get(STORAGE_KEY);
+    if (stored) setMarkdown(stored);
+    loaded.current = true;
   }, []);
 
+  // Debounced autosave. The page copy promises work is kept between sessions,
+  // so saving must not depend on the user remembering to press Save.
   useEffect(() => {
-    const convertMarkdown = (text: string) => {
-      const lines = text.split("\n");
-      const html: string[] = [];
-      let inUl = false;
-      let inOl = false;
-
-      const closeList = () => {
-        if (inUl) { html.push("</ul>"); inUl = false; }
-        if (inOl) { html.push("</ol>"); inOl = false; }
-      };
-
-      const processInline = (line: string) =>
-        line
-          // Code spans (before bold/italic to avoid interfering)
-          .replace(/`([^`]+)`/g, "<code>$1</code>")
-          // Bold (non-greedy, same line only)
-          .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
-          // Italic (non-greedy, same line only, not adjacent to *)
-          .replace(/(?<!\*)\*(?!\*)(.+?)(?<!\*)\*(?!\*)/g, "<em>$1</em>")
-          // Links
-          .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
-
-      for (const rawLine of lines) {
-        // Fenced code block — simple single-line code (full fenced blocks need more state)
-        if (/^```/.test(rawLine)) {
-          closeList();
-          html.push(rawLine.startsWith("```") && rawLine.length > 3
-            ? `<pre><code>${rawLine.slice(3)}</code></pre>`
-            : "<hr>");
-          continue;
-        }
-        // Headings
-        if (/^### /.test(rawLine)) { closeList(); html.push(`<h3>${processInline(rawLine.slice(4))}</h3>`); continue; }
-        if (/^## /.test(rawLine))  { closeList(); html.push(`<h2>${processInline(rawLine.slice(3))}</h2>`); continue; }
-        if (/^# /.test(rawLine))   { closeList(); html.push(`<h1>${processInline(rawLine.slice(2))}</h1>`); continue; }
-        // Blockquote
-        if (/^> /.test(rawLine)) { closeList(); html.push(`<blockquote>${processInline(rawLine.slice(2))}</blockquote>`); continue; }
-        // Horizontal rule
-        if (/^---+$/.test(rawLine.trim())) { closeList(); html.push("<hr>"); continue; }
-        // Unordered list
-        if (/^[-*] /.test(rawLine)) {
-          if (inOl) { html.push("</ol>"); inOl = false; }
-          if (!inUl) { html.push("<ul>"); inUl = true; }
-          html.push(`<li>${processInline(rawLine.slice(2))}</li>`);
-          continue;
-        }
-        // Ordered list
-        if (/^\d+\. /.test(rawLine)) {
-          if (inUl) { html.push("</ul>"); inUl = false; }
-          if (!inOl) { html.push("<ol>"); inOl = true; }
-          html.push(`<li>${processInline(rawLine.replace(/^\d+\. /, ""))}</li>`);
-          continue;
-        }
-        // Empty line
-        if (rawLine.trim() === "") {
-          closeList();
-          html.push("<br>");
-          continue;
-        }
-        // Paragraph
-        closeList();
-        html.push(`<p>${processInline(rawLine)}</p>`);
-      }
-
-      closeList();
-      return html.join("\n");
-    };
-
-    setPreview(convertMarkdown(markdown));
+    if (!loaded.current) return;
+    setSaved(false);
+    const id = setTimeout(() => {
+      if (safeStorage.set(STORAGE_KEY, markdown)) setSaved(true);
+    }, 500);
+    return () => clearTimeout(id);
   }, [markdown]);
 
+  // Guard against losing unsaved work if storage is unavailable or full.
+  useEffect(() => {
+    if (saved) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [saved]);
+
   const saveToLocalStorage = () => {
-    localStorage.setItem("markdown-content", markdown);
-    toast({
-      title: "Saved!",
-      description: "Your markdown content has been saved locally",
-    });
+    if (safeStorage.set(STORAGE_KEY, markdown)) {
+      setSaved(true);
+      toast({ title: "Saved", description: "Your document is stored in this browser." });
+    } else {
+      toast({
+        variant: "destructive",
+        title: "Could not save",
+        description: "Browser storage is full or unavailable. Download the file instead.",
+      });
+    }
   };
 
-  const downloadAsMarkdown = () => {
-    const blob = new Blob([markdown], { type: "text/markdown" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "document.md";
-    a.click();
-    URL.revokeObjectURL(url);
-  };
-
-  const downloadAsText = () => {
-    const blob = new Blob([markdown], { type: "text/plain" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "document.txt";
-    a.click();
-    URL.revokeObjectURL(url);
-  };
+  const downloadAsMarkdown = () => downloadText(markdown, "document.md", "text/markdown");
+  const downloadAsText = () => downloadText(markdown, "document.txt", "text/plain");
 
   return (
     <>
@@ -154,7 +97,7 @@ export default function MarkdownEditor() {
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               {/* Editor */}
-              <Card className="h-[600px]">
+              <Card className="h-[600px] flex flex-col">
                 <CardHeader className="pb-3">
                   <CardTitle className="flex items-center gap-2">
                     <Edit3 className="h-5 w-5" />
@@ -165,8 +108,12 @@ export default function MarkdownEditor() {
                   </CardDescription>
                   <div className="flex gap-2">
                     <Button size="sm" onClick={saveToLocalStorage}>
-                      <Save className="mr-2 h-4 w-4" />
-                      Save
+                      {saved ? (
+                        <Check className="mr-2 h-4 w-4" />
+                      ) : (
+                        <Save className="mr-2 h-4 w-4" />
+                      )}
+                      {saved ? "Saved" : "Save"}
                     </Button>
                     <Button
                       size="sm"
@@ -186,7 +133,7 @@ export default function MarkdownEditor() {
                     </Button>
                   </div>
                 </CardHeader>
-                <CardContent className="h-full pb-6">
+                <CardContent className="flex-1 min-h-0 pb-6">
                   <Textarea
                     placeholder="# Welcome to Markdown Notepad
 
@@ -199,13 +146,14 @@ Write your markdown here...
 - Headers"
                     value={markdown}
                     onChange={(e) => setMarkdown(e.target.value)}
+                    aria-label="Markdown source"
                     className="h-full resize-none font-mono text-sm"
                   />
                 </CardContent>
               </Card>
 
               {/* Preview */}
-              <Card className="h-[600px]">
+              <Card className="h-[600px] flex flex-col">
                 <CardHeader className="pb-3">
                   <CardTitle className="flex items-center gap-2">
                     <Eye className="h-5 w-5" />
@@ -215,15 +163,23 @@ Write your markdown here...
                     Live preview of your markdown
                   </CardDescription>
                 </CardHeader>
-                <CardContent className="h-full pb-6">
+                <CardContent className="flex-1 min-h-0 pb-6">
                   <div
-                    className="h-full overflow-auto p-4 bg-muted/30 rounded-lg prose prose-sm max-w-none"
-                    dangerouslySetInnerHTML={{
-                      __html:
-                        preview ||
-                        "<p class='text-muted-foreground'>Your preview will appear here...</p>",
-                    }}
-                  />
+                    role="region"
+                    aria-label="Rendered preview"
+                    aria-live="polite"
+                    className="h-full overflow-auto p-4 bg-muted/30 rounded-lg prose prose-sm dark:prose-invert max-w-none break-words"
+                  >
+                    {deferredMarkdown ? (
+                      <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                        {deferredMarkdown}
+                      </ReactMarkdown>
+                    ) : (
+                      <p className="text-muted-foreground">
+                        Your preview will appear here...
+                      </p>
+                    )}
+                  </div>
                 </CardContent>
               </Card>
             </div>

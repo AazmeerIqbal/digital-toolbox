@@ -1,4 +1,4 @@
-﻿import { ToolLayout } from "@/components/ToolLayout";
+import { ToolLayout } from "@/components/ToolLayout";
 import { SEOHead } from "@/components/SEOHead";
 import { getSEOConfig } from "@/lib/seo-config";
 import { ToolExplanation } from "@/components/ToolExplanation";
@@ -8,81 +8,66 @@ import { motion } from "framer-motion";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Calculator, Ruler, Weight, Thermometer } from "lucide-react";
+import {
+  Calculator, Ruler, Weight, Thermometer, Beaker, Square, Gauge,
+  HardDrive, Clock, ArrowLeftRight,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  UNITS, convert, formatResult, isBelowAbsoluteZero, type Category,
+} from "@/lib/tools/units";
 
-const conversions = {
-  length: {
-    icon: Ruler,
-    units: {
-      meter: { name: "Meter", factor: 1 },
-      kilometer: { name: "Kilometer", factor: 1000 },
-      centimeter: { name: "Centimeter", factor: 0.01 },
-      millimeter: { name: "Millimeter", factor: 0.001 },
-      inch: { name: "Inch", factor: 0.0254 },
-      foot: { name: "Foot", factor: 0.3048 },
-      yard: { name: "Yard", factor: 0.9144 },
-      mile: { name: "Mile", factor: 1609.34 },
-    }
-  },
-  weight: {
-    icon: Weight,
-    units: {
-      kilogram: { name: "Kilogram", factor: 1 },
-      gram: { name: "Gram", factor: 0.001 },
-      pound: { name: "Pound", factor: 0.453592 },
-      ounce: { name: "Ounce", factor: 0.0283495 },
-      ton: { name: "Ton", factor: 1000 },
-    }
-  },
-  temperature: {
-    icon: Thermometer,
-    units: {
-      celsius: { name: "Celsius", factor: 1 },
-      fahrenheit: { name: "Fahrenheit", factor: 1 },
-      kelvin: { name: "Kelvin", factor: 1 },
-    }
-  }
+const CATEGORY_ICONS: Record<Category, typeof Ruler> = {
+  length: Ruler,
+  weight: Weight,
+  temperature: Thermometer,
+  volume: Beaker,
+  area: Square,
+  speed: Gauge,
+  data: HardDrive,
+  time: Clock,
 };
+
 
 export default function UnitConverter() {
   const seoConfig = getSEOConfig("unitconverter");
-  const [category, setCategory] = useState("length");
+  const [category, setCategory] = useState<Category>("length");
   const [fromUnit, setFromUnit] = useState("");
   const [toUnit, setToUnit] = useState("");
   const [inputValue, setInputValue] = useState("");
 
+  const parsed = inputValue.trim() === "" ? null : Number(inputValue);
+
   const result = useMemo(() => {
-    if (!inputValue || !fromUnit || !toUnit) return "";
+    if (parsed === null || !Number.isFinite(parsed) || !fromUnit || !toUnit) return "";
+    return formatResult(convert(parsed, category, fromUnit, toUnit));
+  }, [parsed, fromUnit, toUnit, category]);
 
-    const value = parseFloat(inputValue);
-    if (isNaN(value)) return "";
+  // Physically impossible input is worth saying out loud rather than
+  // converting into another impossible number.
+  const warning = useMemo(() => {
+    if (parsed === null || !Number.isFinite(parsed)) return null;
+    if (category === "temperature" && fromUnit && isBelowAbsoluteZero(parsed, fromUnit))
+      return "That is below absolute zero (-273.15 °C), which is not physically possible.";
+    if (category !== "temperature" && parsed < 0)
+      return "Negative values are unusual for this category — check the sign.";
+    return null;
+  }, [parsed, category, fromUnit]);
 
-    if (category === "temperature") {
-      let celsius = value;
-      if (fromUnit === "fahrenheit") {
-        celsius = (value - 32) * 5 / 9;
-      } else if (fromUnit === "kelvin") {
-        celsius = value - 273.15;
-      }
+  const selectCategory = (next: Category) => {
+    setCategory(next);
+    // Units belong to a category; carrying them over would mean converting
+    // with a unit that does not exist in the new table.
+    setFromUnit("");
+    setToUnit("");
+  };
 
-      let convertedValue = celsius;
-      if (toUnit === "fahrenheit") {
-        convertedValue = celsius * 9 / 5 + 32;
-      } else if (toUnit === "kelvin") {
-        convertedValue = celsius + 273.15;
-      }
+  const swapUnits = () => {
+    setFromUnit(toUnit);
+    setToUnit(fromUnit);
+  };
 
-      return convertedValue.toFixed(4);
-    } else {
-      const fromFactor = conversions[category as keyof typeof conversions].units[fromUnit as never]?.factor || 1;
-      const toFactor = conversions[category as keyof typeof conversions].units[toUnit as never]?.factor || 1;
-
-      const baseValue = value * fromFactor;
-      const convertedValue = baseValue / toFactor;
-
-      return convertedValue.toFixed(6);
-    }
-  }, [inputValue, fromUnit, toUnit, category]);
+  const units = UNITS[category];
 
   return (
     <>
@@ -112,28 +97,35 @@ export default function UnitConverter() {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  {Object.entries(conversions).map(([key, { icon: Icon }]) => (
-                    <Card 
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+                  {(Object.keys(UNITS) as Category[]).map((key) => {
+                    const Icon = CATEGORY_ICONS[key];
+                    return (
+                    <Card
                       key={key}
+                      role="button"
+                      tabIndex={0}
+                      aria-pressed={category === key}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          selectCategory(key);
+                        }
+                      }}
                       className={`cursor-pointer transition-all duration-200 ${
                         category === key 
                           ? 'border-primary bg-primary/5 shadow-md' 
                           : 'hover:border-primary/50'
                       }`}
-                      onClick={() => {
-                        setCategory(key);
-                        setFromUnit("");
-                        setToUnit("");
-                        setResult("");
-                      }}
+                      onClick={() => selectCategory(key)}
                     >
                       <CardContent className="p-4 text-center">
                         <Icon className="h-8 w-8 mx-auto mb-2 text-primary" />
                         <h3 className="font-semibold capitalize">{key}</h3>
                       </CardContent>
                     </Card>
-                  ))}
+                    );
+                  })}
                 </div>
               </CardContent>
             </Card>
@@ -149,23 +141,28 @@ export default function UnitConverter() {
                 <CardContent>
                   <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
                     <div>
-                      <label className="text-sm font-medium mb-2 block">Value</label>
+                      <label htmlFor="uc-value" className="text-sm font-medium mb-2 block">Value</label>
                       <Input
+                        id="uc-value"
                         type="number"
+                        inputMode="decimal"
                         placeholder="Enter value"
                         value={inputValue}
                         onChange={(e) => setInputValue(e.target.value)}
+                        // A focused number input otherwise swallows page scroll
+                        // and silently changes the value.
+                        onWheel={(e) => (e.target as HTMLElement).blur()}
                       />
                     </div>
 
                     <div>
-                      <label className="text-sm font-medium mb-2 block">From</label>
+                      <label htmlFor="uc-from" className="text-sm font-medium mb-2 block">From</label>
                       <Select value={fromUnit} onValueChange={setFromUnit}>
-                        <SelectTrigger>
+                        <SelectTrigger id="uc-from" aria-label="Convert from unit">
                           <SelectValue placeholder="Select unit" />
                         </SelectTrigger>
                         <SelectContent>
-                          {Object.entries(conversions[category as keyof typeof conversions].units).map(([key, unit]) => (
+                          {Object.entries(units).map(([key, unit]) => (
                             <SelectItem key={key} value={key}>
                               {unit.name}
                             </SelectItem>
@@ -175,13 +172,13 @@ export default function UnitConverter() {
                     </div>
 
                     <div>
-                      <label className="text-sm font-medium mb-2 block">To</label>
+                      <label htmlFor="uc-to" className="text-sm font-medium mb-2 block">To</label>
                       <Select value={toUnit} onValueChange={setToUnit}>
-                        <SelectTrigger>
+                        <SelectTrigger id="uc-to" aria-label="Convert to unit">
                           <SelectValue placeholder="Select unit" />
                         </SelectTrigger>
                         <SelectContent>
-                          {Object.entries(conversions[category as keyof typeof conversions].units).map(([key, unit]) => (
+                          {Object.entries(units).map(([key, unit]) => (
                             <SelectItem key={key} value={key}>
                               {unit.name}
                             </SelectItem>
@@ -191,8 +188,9 @@ export default function UnitConverter() {
                     </div>
                     
                     <div>
-                      <label className="text-sm font-medium mb-2 block">Result</label>
+                      <label htmlFor="uc-result" className="text-sm font-medium mb-2 block">Result</label>
                       <Input
+                        id="uc-result"
                         type="text"
                         value={result}
                         readOnly
@@ -201,15 +199,40 @@ export default function UnitConverter() {
                       />
                     </div>
                   </div>
+
+                  <div className="mt-4 flex flex-wrap items-center gap-3">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={swapUnits}
+                      disabled={!fromUnit || !toUnit}
+                    >
+                      <ArrowLeftRight className="mr-2 h-4 w-4" />
+                      Swap units
+                    </Button>
+                    {result && fromUnit && toUnit && (
+                      <p aria-live="polite" className="text-sm text-muted-foreground">
+                        {inputValue} {units[fromUnit]?.symbol} = {result}{" "}
+                        {units[toUnit]?.symbol}
+                      </p>
+                    )}
+                  </div>
+
+                  {warning && (
+                    <p role="alert" className="mt-3 text-sm text-destructive">
+                      {warning}
+                    </p>
+                  )}
                 </CardContent>
               </Card>
             )}
 
             <ToolExplanation
               title="Unit Converter"
-              description="Toolzaply's free online Unit Converter supports three major measurement categories — Length, Weight, and Temperature — enabling instant, precise conversions between all standard metric and imperial units. Whether you're an engineer computing material tolerances, a traveler converting miles to kilometers, or a chef adjusting a recipe between Celsius and Fahrenheit, this tool delivers accurate 6-decimal-point results instantly. Like all tools on Toolzaply, all calculations run entirely within your browser."
+              description="Toolzaply's free online Unit Converter supports eight measurement categories — Length, Weight, Temperature, Volume, Area, Speed, Data and Time — enabling instant, precise conversions between all standard metric and imperial units. Whether you're an engineer computing material tolerances, a traveler converting miles to kilometers, or a chef adjusting a recipe between Celsius and Fahrenheit, this tool delivers results to 10 significant figures using exact SI definitions. Like all tools on Toolzaply, all calculations run entirely within your browser."
               howToUse={[
-                "Select the measurement category by clicking one of the three cards: Length, Weight, or Temperature.",
+                "Select the measurement category by clicking one of the eight cards.",
                 "Enter the numerical value you wish to convert in the 'Value' input field.",
                 "Select the 'From' unit using the first dropdown selector.",
                 "Select the 'To' unit using the second dropdown selector.",
@@ -219,7 +242,7 @@ export default function UnitConverter() {
                 "Length: supports meters, kilometers, centimeters, millimeters, inches, feet, yards, and miles.",
                 "Weight: supports kilograms, grams, pounds, ounces, and metric tons.",
                 "Temperature: supports Celsius, Fahrenheit, and Kelvin with non-linear formula conversion.",
-                "Precise 6-decimal output to maintain accuracy for scientific and engineering use.",
+                "Significant-figure aware output, so very small and very large results stay accurate instead of rounding to zero.",
                 "Instant calculation — updates the result automatically as you type or change units."
               ]}
               faqs={[
@@ -229,11 +252,11 @@ export default function UnitConverter() {
                 },
                 {
                   question: "How accurate are the conversion results?",
-                  answer: "Results are calculated using standard SI conversion factors and displayed to 6 decimal places. For most professional and everyday use cases, this precision is more than sufficient."
+                  answer: "Results use exact SI and international definitions — a mile is exactly 1609.344 m and a pound exactly 0.45359237 kg — and are shown to 10 significant figures, switching to scientific notation for very large or very small values so nothing is silently rounded to zero."
                 },
                 {
                   question: "Will you add currency or data storage conversions?",
-                  answer: "We plan to expand the Unit Converter with more categories including area, speed, data storage, and energy. Currency conversion requires real-time exchange rates and would depend on a live data feed."
+                  answer: "Volume, area, speed, data storage and time are all supported. Currency conversion requires real-time exchange rates and would depend on a live data feed, so it is out of scope for a tool that runs entirely offline in your browser."
                 }
               ]}
             />

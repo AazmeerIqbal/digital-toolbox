@@ -1,4 +1,4 @@
-﻿import { useState, useRef, useEffect } from "react";
+﻿import { useState, useRef, useEffect, useMemo } from "react";
 import { motion } from "framer-motion";
 import { SEOHead } from "@/components/SEOHead";
 import { getSEOConfig } from "@/lib/seo-config";
@@ -34,7 +34,8 @@ import {
   Mail
 } from "lucide-react";
 import { QRCodeCanvas } from "qrcode.react";
-import { Html5QrcodeScanner } from "html5-qrcode";
+import type { Html5QrcodeScanner } from "html5-qrcode";
+import { checkQrFit, type EccLevel } from "@/lib/tools/qr-capacity";
 import { ToolLayout } from "@/components/ToolLayout";
 import { ToolGuide } from "@/components/ToolGuide";
 
@@ -45,13 +46,13 @@ export default function QrTools() {
   const [isScanning, setIsScanning] = useState(false);
   const [scannedResult, setScannedResult] = useState("");
   const [copied, setCopied] = useState(false);
+  const [scanError, setScanError] = useState<string | null>(null);
+  const [level, setLevel] = useState<EccLevel>("M");
   const scannerRef = useRef<Html5QrcodeScanner | null>(null);
-  const scannerContainerRef = useRef<HTMLDivElement>(null);
-
-  const qrCanvasRef = useRef<HTMLCanvasElement>(null);
+  const qrWrapRef = useRef<HTMLDivElement>(null);
 
   const downloadQR = () => {
-    const canvas = qrCanvasRef.current?.querySelector("canvas") ?? document.querySelector("#qr-code-container canvas");
+    const canvas = qrWrapRef.current?.querySelector("canvas") ?? document.querySelector("#qr-code-container canvas");
     if (canvas) {
       const url = (canvas as HTMLCanvasElement).toDataURL("image/png");
       const a = document.createElement("a");
@@ -61,41 +62,78 @@ export default function QrTools() {
     }
   };
 
+  // Validate before handing the payload to QRCodeCanvas, which throws during
+  // render (not in an event handler) when the data does not fit.
+  const capacity = useMemo(() => checkQrFit(text.trim(), level), [text, level]);
+
   const startScanner = () => {
-    if (scannerContainerRef.current && !isScanning) {
-      setIsScanning(true);
-      setScannedResult("");
-
-      scannerRef.current = new Html5QrcodeScanner(
-        "qr-reader",
-        {
-          fps: 10,
-          qrbox: { width: 250, height: 250 },
-          aspectRatio: 1.0,
-        },
-        false
-      );
-
-      scannerRef.current.render(
-        (decodedText) => {
-          setScannedResult(decodedText);
-          stopScanner();
-        },
-        (error) => {
-          // Handle scan error (optional)
-          console.warn("QR scan error:", error);
-        }
-      );
-    }
+    setScannedResult("");
+    setScanError(null);
+    setIsScanning(true);
   };
 
-  const stopScanner = () => {
-    if (scannerRef.current) {
-      scannerRef.current.clear();
+  const stopScanner = () => setIsScanning(false);
+
+  // Construction has to happen in an effect: Html5QrcodeScanner throws if
+  // #qr-reader is not already in the DOM, and the old code built it in the
+  // same tick as setIsScanning(true), before React had committed the node.
+  useEffect(() => {
+    if (!isScanning) return;
+    let cancelled = false;
+    let scanner: Html5QrcodeScanner | null = null;
+
+    (async () => {
+      try {
+        const { Html5QrcodeScanner } = await import("html5-qrcode");
+        if (cancelled) return;
+        scanner = new Html5QrcodeScanner(
+          "qr-reader",
+          {
+            fps: 10,
+            qrbox: { width: 250, height: 250 },
+            // Default is the front camera on most Android devices; this tool
+            // is for scanning codes in the world, not selfies.
+            videoConstraints: { facingMode: { ideal: "environment" } },
+            // The library otherwise persists the camera id to localStorage and
+            // silently auto-starts the webcam on the next visit.
+            rememberLastUsedCamera: false,
+          },
+          false,
+        );
+        scannerRef.current = scanner;
+        scanner.render(
+          (decodedText) => {
+            setScannedResult(decodedText);
+            setIsScanning(false);
+          },
+          // Fires on every frame without a code, ~10x a second. Not an error.
+          () => {},
+        );
+      } catch (err) {
+        if (cancelled) return;
+        setIsScanning(false);
+        setScanError(
+          err instanceof Error ? err.message : "Could not start the camera.",
+        );
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+      // clear() is async and is what actually stops the MediaStream tracks.
+      // Ignoring it leaves the camera light on after unmount.
+      scanner?.clear().catch(() => {});
       scannerRef.current = null;
-    }
-    setIsScanning(false);
-  };
+      // Belt and braces: the privacy promise is the point of this site.
+      document.querySelectorAll<HTMLVideoElement>("#qr-reader video").forEach((v) => {
+        const stream = v.srcObject as MediaStream | null;
+        stream?.getTracks().forEach((t) => t.stop());
+      });
+      try {
+        localStorage.removeItem("HTML5_QRCODE_DATA");
+      } catch { /* storage unavailable */ }
+    };
+  }, [isScanning]);
 
   const copyToClipboard = async () => {
     try {
@@ -126,13 +164,6 @@ export default function QrTools() {
     }
   };
 
-  useEffect(() => {
-    return () => {
-      if (scannerRef.current) {
-        scannerRef.current.clear();
-      }
-    };
-  }, []);
 
   return (
     <>
@@ -233,16 +264,65 @@ export default function QrTools() {
                       </select>
                     </div>
 
-                    {text && (
+                    <div>
+                      <label
+                        htmlFor="qr-ecc"
+                        className="block text-sm font-medium mb-2"
+                      >
+                        Error correction
+                      </label>
+                      <select
+                        id="qr-ecc"
+                        value={level}
+                        onChange={(e) => setLevel(e.target.value as EccLevel)}
+                        className="w-full p-2 border border-border rounded-lg bg-background"
+                      >
+                        <option value="L">Low — most data, least damage tolerance</option>
+                        <option value="M">Medium — balanced (recommended)</option>
+                        <option value="Q">Quartile — survives more wear</option>
+                        <option value="H">High — best for printed or logo codes</option>
+                      </select>
+                    </div>
+
+                    {text.trim() && !capacity.fits && (
+                      <div
+                        role="alert"
+                        className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm"
+                      >
+                        <p className="font-medium text-destructive">Too much data for one QR code</p>
+                        <p className="mt-1 text-muted-foreground">
+                          This uses {capacity.used.toLocaleString()} of the{" "}
+                          {capacity.max.toLocaleString()} available at error-correction
+                          level {level}. Shorten the text, choose a lower correction
+                          level, or encode a link instead.
+                        </p>
+                      </div>
+                    )}
+
+                    {text.trim() && capacity.fits && (
                       <div className="text-center space-y-4">
-                        <div id="qr-code-container" ref={qrCanvasRef} className="inline-block p-4 bg-white dark:bg-gray-800 rounded-lg shadow-md">
+                        <div
+                          id="qr-code-container"
+                          ref={qrWrapRef}
+                          className="inline-block p-4 bg-white dark:bg-gray-800 rounded-lg shadow-md"
+                        >
+                          {/* Rendered at the full chosen size so the PNG export
+                              matches the label; CSS constrains the display, which
+                              also keeps it inside a 360px viewport. */}
                           <QRCodeCanvas
                             value={text}
-                            size={Math.min(size, 300)}
-                            level="M"
-                            includeMargin={true}
+                            size={size}
+                            level={level}
+                            marginSize={4}
+                            title={`QR code for ${text.slice(0, 80)}`}
+                            style={{ width: "100%", maxWidth: 280, height: "auto" }}
                           />
                         </div>
+
+                        <p className="text-xs text-muted-foreground">
+                          {capacity.used.toLocaleString()} / {capacity.max.toLocaleString()} capacity
+                          used &middot; exports at {size}&times;{size}px
+                        </p>
 
                         <Button onClick={downloadQR} className="w-full">
                           <Download className="mr-2 h-4 w-4" />
