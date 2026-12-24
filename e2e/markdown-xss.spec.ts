@@ -55,6 +55,10 @@ test.describe("markdown preview must not execute injected HTML", () => {
     await page.getByRole("textbox").first().fill("Array<string> and 5 < 6 && 7 > 3");
     await page.waitForTimeout(300);
 
+    // Below lg the panes are tabbed, so the preview must be selected first.
+    const previewTab = page.getByRole("tab", { name: /^preview$/i });
+    if (await previewTab.isVisible().catch(() => false)) await previewTab.click();
+
     const preview = page.getByRole("region", { name: /preview/i });
     await expect(preview).toContainText("Array<string>");
     await expect(preview).toContainText("5 < 6 && 7 > 3");

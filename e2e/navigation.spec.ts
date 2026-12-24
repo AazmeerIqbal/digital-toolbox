@@ -24,6 +24,10 @@ test.describe("navigation", () => {
       (window as unknown as { __spa?: boolean }).__spa = true;
     });
 
+    // The header nav collapses into a drawer below md.
+    const menu = page.getByRole("button", { name: /open menu/i });
+    if (await menu.isVisible().catch(() => false)) await menu.click();
+
     await page.getByRole("button", { name: /^all tools$/i }).click();
     await expect(page).toHaveURL(/\/#tools$/);
 
