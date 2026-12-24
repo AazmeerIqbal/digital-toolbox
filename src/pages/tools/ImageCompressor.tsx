@@ -1,4 +1,4 @@
-﻿import { useState, useRef } from "react";
+﻿import { useState, useRef, useEffect } from "react";
 import { motion } from "framer-motion";
 import {
   Card,
@@ -12,6 +12,12 @@ import { Slider } from "@/components/ui/slider";
 import { Badge } from "@/components/ui/badge";
 import { ImageIcon, Upload, Download, Trash2, Settings, RefreshCw } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import {
+  fitWithinCanvasBudget,
+  formatBytes,
+  hasTransparency,
+} from "@/lib/tools/image";
+import { downloadBlob } from "@/lib/browser";
 import { ToolLayout } from "@/components/ToolLayout";
 import { SEOHead } from "@/components/SEOHead";
 import { getSEOConfig } from "@/lib/seo-config";
@@ -29,16 +35,6 @@ interface CompressedImage {
   outputExt: string;
 }
 
-// Returns true if canvas has any pixel with alpha < 255
-function hasTransparency(ctx: CanvasRenderingContext2D, w: number, h: number): boolean {
-  const data = ctx.getImageData(0, 0, w, h).data;
-  // Sample every 8th pixel for performance
-  for (let i = 3; i < data.length; i += 32) {
-    if (data[i] < 255) return true;
-  }
-  return false;
-}
-
 async function compressImage(
   file: File,
   quality: number // 0.0 – 1.0
@@ -51,16 +47,28 @@ async function compressImage(
       URL.revokeObjectURL(objectUrl);
 
       const canvas = document.createElement("canvas");
-      canvas.width = img.naturalWidth;
-      canvas.height = img.naturalHeight;
-      const ctx = canvas.getContext("2d")!;
+      // iOS Safari returns a blank canvas past ~16.7MP rather than failing,
+      // which produced an all-white JPEG reported as a successful compression.
+      const fitted = fitWithinCanvasBudget(img.naturalWidth, img.naturalHeight);
+      canvas.width = fitted.width;
+      canvas.height = fitted.height;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) {
+        reject(new Error("This browser could not allocate a canvas for that image."));
+        return;
+      }
+      // drawImage with explicit dimensions scales uniformly, so the aspect
+      // ratio is preserved when the image had to be reduced.
+      const draw = () => ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
 
       const isPng = file.type === "image/png";
       const isWebp = file.type === "image/webp";
 
       if (isPng) {
-        ctx.drawImage(img, 0, 0);
-        const transparent = hasTransparency(ctx, canvas.width, canvas.height);
+        draw();
+        const transparent = hasTransparency(
+          ctx.getImageData(0, 0, canvas.width, canvas.height).data,
+        );
 
         if (transparent) {
           // Keep as WebP with quality (supports transparency + lossy compression)
@@ -85,7 +93,7 @@ async function compressImage(
           );
         }
       } else if (isWebp) {
-        ctx.drawImage(img, 0, 0);
+        draw();
         canvas.toBlob(
           (b) => resolve({ blob: b!, type: "image/webp", ext: "webp" }),
           "image/webp",
@@ -95,7 +103,7 @@ async function compressImage(
         // JPEG / GIF / BMP / TIFF → JPEG with quality
         ctx.fillStyle = "#ffffff";
         ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.drawImage(img, 0, 0);
+        draw();
         canvas.toBlob(
           (b) => resolve({ blob: b!, type: "image/jpeg", ext: "jpg" }),
           "image/jpeg",
@@ -119,13 +127,6 @@ function qualityLabel(q: number): { text: string; color: string } {
   if (q >= 0.50) return { text: "Medium", color: "bg-yellow-500" };
   if (q >= 0.30) return { text: "Low", color: "bg-orange-500" };
   return { text: "Minimum", color: "bg-red-500" };
-}
-
-function formatSize(bytes: number) {
-  if (bytes === 0) return "0 B";
-  const k = 1024;
-  const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return (bytes / Math.pow(k, i)).toFixed(1) + " " + ["B", "KB", "MB", "GB"][i];
 }
 
 export default function ImageCompressor() {
@@ -234,17 +235,30 @@ export default function ImageCompressor() {
     setImages([]);
   };
 
+  // Keep a ref in sync so the unmount cleanup sees the final list without
+  // re-running on every change.
+  const imagesRef = useRef(images);
+  imagesRef.current = images;
+  useEffect(
+    () => () => {
+      imagesRef.current.forEach((i) => URL.revokeObjectURL(i.previewUrl));
+    },
+    [],
+  );
+
   const downloadImage = (img: CompressedImage) => {
     const baseName = img.original.name.replace(/\.[^.]+$/, "");
-    const url = URL.createObjectURL(img.compressed);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `${baseName}-compressed.${img.outputExt}`;
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadBlob(img.compressed, `${baseName}-compressed.${img.outputExt}`);
   };
 
-  const downloadAll = () => images.forEach(downloadImage);
+  // Browsers block a burst of programmatic downloads: Chrome prompts and then
+  // drops the rest, Safari keeps only the first. Stagger them so all arrive.
+  const downloadAll = async () => {
+    for (const img of images) {
+      downloadImage(img);
+      await new Promise((r) => setTimeout(r, 300));
+    }
+  };
 
   const q = quality[0];
   const ql = qualityLabel(q);
@@ -338,7 +352,16 @@ export default function ImageCompressor() {
                   onDragLeave={handleDrag}
                   onDragOver={handleDrag}
                   onDrop={handleDrop}
+                  role="button"
+                  tabIndex={0}
+                  aria-label="Choose images to compress"
                   onClick={() => fileInputRef.current?.click()}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      fileInputRef.current?.click();
+                    }
+                  }}
                 >
                   <Upload className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
                   <p className="text-sm font-medium mb-1">
@@ -396,9 +419,9 @@ export default function ImageCompressor() {
                           <div className="flex-1 min-w-0">
                             <p className="font-medium text-sm truncate">{img.original.name}</p>
                             <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-                              <span>Original: <strong>{formatSize(img.originalSize)}</strong></span>
+                              <span>Original: <strong>{formatBytes(img.originalSize)}</strong></span>
                               <span>→</span>
-                              <span>Compressed: <strong>{formatSize(img.compressedSize)}</strong></span>
+                              <span>Compressed: <strong>{formatBytes(img.compressedSize)}</strong></span>
                               <Badge variant="outline" className="text-xs">
                                 .{img.outputExt}
                               </Badge>
