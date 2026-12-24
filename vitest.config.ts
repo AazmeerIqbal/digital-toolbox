@@ -21,7 +21,7 @@ export default defineConfig({
     coverage: {
       provider: "v8",
       reportsDirectory: "./coverage",
-      include: ["src/lib/tools/**"],
+      include: ["src/lib/tools/**", "src/hooks/**"],
     },
   },
 });
