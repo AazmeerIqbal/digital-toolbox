@@ -105,7 +105,7 @@ export const seoConfigs: Record<string, SEOConfig> = {
         "@type": "Organization",
         name: "Toolzaply",
         url: siteConfig.url,
-        logo: `${siteConfig.url}/favicon.svg`,
+        logo: `${siteConfig.url}/icon-512.png`,
         sameAs: [],
       },
     ],
