@@ -337,28 +337,28 @@ export const toolGuides: Record<string, ToolGuideData> = {
         paragraphs: [
           "Creating a scannable QR code from any website URL or link is straightforward with Toolzaply. Simply paste your complete link (e.g., https://yourwebsite.com) into the input field above. The tool immediately renders a high-contrast matrix that can be recognized by iOS Camera, Google Lens, and all Android camera scanners.",
           "To ensure the highest scannability when printing on flyers, business cards, or packaging, keep your URLs as short as possible. Shorter destination links produce cleaner, less dense QR code grids with larger module squares, making them easy to scan even from a distance or under dim lighting conditions.",
-          "Once generated, you can download your custom QR code directly as a crisp PNG image. Because the generation runs entirely in your browser using local client-side processing, there are no artificial subscription locks, watermarks, or daily generation caps."
+          "Once generated, you can download your custom QR code directly as a crisp PNG image. Because the generation runs entirely in your browser using local client-side processing, there are no subscriptions, watermarks or daily limits."
         ]
       },
       {
         heading: "Generating QR Codes from Plain Text, Emails, and WiFi Passwords",
         paragraphs: [
           "Beyond simple website links, QR codes can store plain text notes, email draft triggers (mailto:), SMS templates, and automated WiFi connection strings. When guests scan a WiFi QR code, modern smartphones automatically detect the network SSID and encryption key, prompting the user to connect without typing long, complex passwords.",
-          "Plain text QR codes are widely used for inventory tracking, digital business cards (vCard), coupon codes, and event check-in passes. The built-in error correction algorithms ensure that even if up to 30% of the QR code surface is scratched, obstructed, or printed on textured paper, the encoded text can still be recovered accurately."
+          "Plain text QR codes are widely used for inventory tracking, digital business cards (vCard), coupon codes, and event check-in passes. Error correction lets a scanner recover the content when part of the code is scratched or covered: about 15% at the default Medium setting and about 30% at High."
         ]
       },
       {
         heading: "How to Scan QR Codes Online Directly in Your Web Browser",
         paragraphs: [
-          "You no longer need to download ad-heavy mobile apps or third-party scanner utilities to read QR codes. Toolzaply includes a built-in browser scanner that accesses your device's camera via secure WebRTC APIs.",
-          "Simply toggle to the 'Scan QR Code' tab and grant temporary camera access. The scanner detects and decodes QR codes in real time, displaying the underlying URL or text with a one-click 'Copy to Clipboard' button. Your camera feed is processed strictly inside your device's memory and is never recorded or streamed to any remote server."
+          "You no longer need to download ad-heavy mobile apps or third-party scanner utilities to read QR codes. Toolzaply includes a scanner that uses your device's camera, or reads a saved picture, inside the browser.",
+          "Click Start Scanner in the QR Code Scanner box and allow camera access, or choose Scan an Image File to read a screenshot. The link or text appears below with a copy button, so you can check where a code leads before you open it. The camera picture is processed on your device and is not recorded or uploaded."
         ]
       },
       {
         heading: "Why Client-Side QR Codes Never Expire and Protect Privacy",
         paragraphs: [
-          "Many commercial QR code generators create 'dynamic' redirect links that redirect through their private servers and stop working after 14 days unless you pay a recurring fee. In contrast, Toolzaply generates 100% static QR codes.",
-          "Static QR codes embed your actual URL or raw text directly into the optical matrix itself. They contain no middleman redirect, require zero server tracking, and will continue scanning permanently forever with zero risk of expiration."
+          "Some QR code services create 'dynamic' codes. These hold a short link that passes through the service's own servers, so the code depends on that service and can stop working if a trial or subscription ends. Toolzaply makes static codes instead.",
+          "A static code holds your actual link or text. Nothing sits in between, so nobody counts the scans and the code itself cannot expire. The trade-off is that you cannot edit it later or see how often it was scanned. If you need either, a dynamic service is the better choice."
         ]
       },
       {
@@ -374,12 +374,12 @@ export const toolGuides: Record<string, ToolGuideData> = {
         paragraphs: [
           "In retail and marketing, QR codes bridge the gap between physical and digital. Product packaging links to instructional videos, ingredient databases, sustainability certifications, or promotional offers. Print advertisements link to landing pages, allowing marketers to track campaign effectiveness with URL analytics. Restaurant table tents link to menus that can be updated in real time without reprinting.",
           "In healthcare, QR codes on patient wristbands give medical staff instant access to medication records, allergies, and care plans. Vaccine certificates distributed as QR codes during the COVID-19 pandemic allowed instant verification without sharing underlying personal data — the code could encode a signed cryptographic certificate that could be verified offline. Medication packaging uses QR codes to link to prescribing information and patient support resources.",
-          "For payments, QR codes power some of the world's largest payment ecosystems. Alipay and WeChat Pay in China process billions of QR code transactions daily. The user presents a QR code generated on their phone that the merchant scans, or scans a QR code displayed by the merchant. This system works without NFC hardware and functions reliably on older devices, which contributed to its massive adoption."
+          "For payments, QR codes power some of the world's largest payment ecosystems. Alipay and WeChat Pay in China are both built around QR code payments. The user presents a QR code generated on their phone that the merchant scans, or scans a QR code displayed by the merchant. This system works without NFC hardware and functions reliably on older devices, which contributed to its massive adoption."
         ]
       }
     ],
     tips: [
-      "Use URL shorteners before encoding long URLs — a shorter input produces a less dense QR code that scans faster and more reliably.",
+      "Shorten long links before encoding them, ideally with a short page on your own website. A public URL shortener also works, but your code then stops working if that service does.",
       "Add a brief text label below your printed QR code ('Scan to visit website' or 'Scan to connect WiFi') — users are much more likely to scan when expectations are clear.",
       "For business cards, encode your direct portfolio link or website rather than a massive 500-word vCard so the printed code remains clean and easy to scan.",
       "Test your printed QR code under varied lighting conditions before mass printing.",
@@ -388,7 +388,7 @@ export const toolGuides: Record<string, ToolGuideData> = {
     mistakes: [
       "Making the printed QR code smaller than 2cm x 2cm for normal handheld reading.",
       "Removing the white quiet zone padding around the code which scanners need to detect boundaries.",
-      "Using third-party dynamic QR generators that expire after a 14-day free trial.",
+      "Printing a dynamic code from a free trial without checking what happens to it when the trial ends.",
       "Inverting colors to dark backgrounds with light modules without verifying scanner compatibility."
     ]
   },
@@ -682,13 +682,13 @@ export const toolGuides: Record<string, ToolGuideData> = {
 
   "typing-test": {
     headline: "The Complete Guide to Improving Typing Speed and Accuracy",
-    intro: "Typing is the primary interface between human thought and the digital world, yet most people never consciously improve it. The average office worker types approximately 40 Words Per Minute (WPM). A trained touch typist can reach 70–100 WPM. The difference — 30–60 WPM — translates to several hours saved every working week for someone who types extensively. For developers, writers, and anyone who spends significant time at a keyboard, deliberate improvement in typing speed is one of the highest-return investments in professional productivity.",
+    intro: "Typing is the primary interface between human thought and the digital world, yet most people never consciously improve it. In a 2018 study of 168,000 volunteers by Aalto University and the University of Cambridge, people averaged 52 words per minute (WPM), and the fastest reached 120. For developers, writers, and anyone who spends significant time at a keyboard, deliberate improvement in typing speed is one of the highest-return investments in professional productivity.",
     sections: [
       {
         heading: "Understanding WPM, Net WPM, and Accuracy",
         paragraphs: [
           "Words Per Minute (WPM) is the standard metric for typing speed, but the definition of 'word' varies between tests. The most common standard defines one word as five characters (including spaces) — this character-based definition is more consistent than counting actual words because it controls for the length of words in the test passage. Under this standard, typing 'the quick brown fox' (19 characters including spaces = 3.8 words) in one minute would be 3.8 WPM, not 4 WPM.",
-          "Gross WPM is the raw speed — total characters typed divided by 5, divided by time in minutes. Net WPM adjusts for errors: each uncorrected error deducts 1 WPM from the gross score. This adjustment is critical because someone who types at 80 gross WPM with 10 errors has a net speed of only 70 WPM, and the errors also require time to fix — making high error rates doubly costly. Professional accuracy standards for administrative and legal work typically require 95% accuracy minimum.",
+          "Gross WPM is the raw speed — total characters typed divided by 5, divided by time in minutes. Net WPM adjusts for errors, and tests do this in different ways. This one counts only correct characters: 400 characters in a minute with 20 wrong is 80 raw WPM and 76 net WPM. Some other tests take off a full word for every error, so the same typing would score lower there. Compare your results only with results from the same test. Professional accuracy standards for administrative and legal work typically require 95% accuracy minimum.",
           "Consistency is a metric measured by some advanced typing tests that tracks how evenly you maintain your speed throughout a test. A typist who bursts to 100 WPM on easy words then slows dramatically on difficult ones has low consistency. High consistency is associated with well-established muscle memory — the mark of a trained touch typist — whereas low consistency suggests the typist is still consciously thinking about individual keystrokes."
         ]
       },

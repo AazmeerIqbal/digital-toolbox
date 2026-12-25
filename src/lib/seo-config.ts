@@ -1,3 +1,5 @@
+import { toolAnswers } from "../data/tool-answers";
+
 export interface SEOConfig {
   title: string;
   description: string;
@@ -391,9 +393,9 @@ export const seoConfigs: Record<string, SEOConfig> = {
   },
 
   "qr-tools": {
-    title: "Free QR Code Generator from URL & Text — Scannable & Instant | Toolzaply",
+    title: "Free QR Code Generator for Links, Text & WiFi — No Expiry",
     description:
-      "Generate high-resolution, scannable QR codes from any URL, link, or text instantly. Download as PNG with no watermark. Free online QR code creator & camera scanner — 100% private.",
+      "Turn a link, text or WiFi login into a QR code and download it as a PNG. No watermark, no sign-up, and codes never expire. Scan QR codes online too.",
     keywords: [
       "create qr code from url",
       "scannable qr code",
@@ -416,9 +418,9 @@ export const seoConfigs: Record<string, SEOConfig> = {
       "link to scanner",
       "qr code website",
     ],
-    ogTitle: "Free QR Code Generator from URL & Text — Scannable & Instant",
+    ogTitle: "Free QR Code Generator for Links, Text & WiFi — No Expiry",
     ogDescription:
-      "Create high-resolution scannable QR codes for URLs, links, text, and WiFi passwords. Download PNG with no watermark, no expiry, and no account needed.",
+      "Make QR codes for links, text and WiFi passwords. Download a PNG with no watermark, no expiry and no account.",
     ogImage: siteConfig.ogImage,
     canonical: `${siteConfig.url}/tools/qr-tools`,
     structuredData: [
@@ -430,36 +432,15 @@ export const seoConfigs: Record<string, SEOConfig> = {
         [
           "Create QR code from URL or link",
           "Text to QR code generator",
-          "Scan QR codes online with camera",
+          "Scan QR codes with a camera or from an image",
           "WiFi and Contact QR codes",
-          "High-resolution PNG download",
+          "PNG download at 128, 256 or 512 pixels",
           "No watermark and no expiration",
           "100% client-side private generation",
         ]
       ),
       breadcrumb("QR Code Generator", "/tools/qr-tools"),
-      faqSchema([
-        {
-          q: "How do I create a scannable QR code from a website URL for free?",
-          a: "Paste your website link or URL into the Toolzaply QR Code Generator input box. A high-resolution, scannable QR code generates instantly in real time. Click Download to save the PNG image with zero watermark and no sign-up.",
-        },
-        {
-          q: "Can I convert plain text, email, or messages into a QR code?",
-          a: "Yes. You can paste plain text, email addresses, SMS messages, or WiFi credentials into the input field. Any modern smartphone camera can scan the resulting QR code to view the text or action.",
-        },
-        {
-          q: "Do QR codes generated on Toolzaply ever expire?",
-          a: "No. All QR codes created on Toolzaply are static and permanent. The encoded data is embedded directly into the QR code pattern, so it works forever without redirects or subscriptions.",
-        },
-        {
-          q: "How do I scan a QR code online without an app?",
-          a: "Select the 'Scan QR Code' tab on Toolzaply and click 'Start Camera Scanner'. Point your webcam or mobile camera at any QR code to instantly decode and copy the underlying link or text.",
-        },
-        {
-          q: "Are Toolzaply QR codes free for commercial and print use?",
-          a: "Yes. All generated QR codes are 100% free with no watermarks, branding, or usage limits. You can print them on business cards, menus, posters, or flyers for personal and commercial projects.",
-        },
-      ]),
+      faqSchema(toolAnswers["qr-tools"].faqs),
     ],
   },
 
@@ -805,9 +786,9 @@ export const seoConfigs: Record<string, SEOConfig> = {
   },
 
   "typing-test": {
-    title: "Typing Speed Test — Free WPM Test Online, Check Your Typing Speed",
+    title: "Typing Speed Test — Free Online WPM & Accuracy Test",
     description:
-      "Test your typing speed and accuracy for free. Get your WPM (words per minute), accuracy %, and error analysis. Take the test multiple times to track improvement.",
+      "Check your typing speed free: take a 15, 30, 60 or 120 second test and see your WPM, accuracy, errors and consistency. No sign-up, new words every time.",
     keywords: [
       "typing speed test",
       "free typing test online",
@@ -827,25 +808,19 @@ export const seoConfigs: Record<string, SEOConfig> = {
     ],
     ogTitle: "Free Typing Speed Test — Check Your WPM & Accuracy Online",
     ogDescription:
-      "Find out how fast you type with our free WPM test. Get your words per minute, accuracy %, and error breakdown. No sign-up, unlimited tests.",
+      "Find out how fast you type with our free WPM test. Get your words per minute, accuracy %, and error count. No sign-up, unlimited tests.",
     ogImage: siteConfig.ogImage,
     canonical: `${siteConfig.url}/tools/typing-test`,
     structuredData: [
       softwareApp(
         "Typing Speed Test",
-        "Free online typing speed test. Measure your WPM (words per minute), accuracy percentage, and error analysis. No registration required.",
+        "Free online typing speed test. Measure your WPM (words per minute), accuracy percentage, errors and consistency. No registration required.",
         "/tools/typing-test",
         "EducationalApplication",
-        ["WPM (words per minute) measurement", "Accuracy percentage", "Error and mistake analysis", "Multiple difficulty levels", "Unlimited practice tests", "Real-time feedback"]
+        ["WPM (words per minute) measurement", "Accuracy percentage", "Error count and consistency score", "Optional punctuation and numbers", "Unlimited practice tests", "Real-time feedback"]
       ),
       breadcrumb("Typing Speed Test", "/tools/typing-test"),
-      faqSchema([
-        { q: "What is a good typing speed in WPM?", a: "The average typing speed is around 40 WPM. Professional typists typically reach 65–75 WPM, and fast typists exceed 100 WPM. Beginners usually start at 20–30 WPM." },
-        { q: "How is WPM (words per minute) calculated?", a: "WPM is calculated by dividing the total number of characters typed by 5 (the standard word length) and dividing by the number of minutes elapsed. Only correctly typed words count toward your final score." },
-        { q: "How can I improve my typing speed?", a: "Practice daily using the Toolzaply Typing Test. Focus on accuracy first — speed follows naturally. Learn touch typing (using all 10 fingers without looking) to significantly boost your WPM over time." },
-        { q: "Does the typing test work on mobile devices?", a: "Yes. The typing test works on any device with a keyboard — desktop, laptop, or tablet with a physical or Bluetooth keyboard." },
-        { q: "How long is the typing test?", a: "The default test is 1 minute. You can retake it as many times as you like to track improvement and practice consistency." },
-      ]),
+      faqSchema(toolAnswers["typing-test"].faqs),
     ],
   },
 

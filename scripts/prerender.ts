@@ -16,6 +16,8 @@ import { blogs } from "../src/data/blogs";
 import { faqItems } from "../src/data/faq";
 import { seoConfigs, siteConfig } from "../src/lib/seo-config";
 import { formatBlogDate } from "../src/lib/blog-date";
+import { articlesForArticle, articlesForTool, toolsForArticle } from "../src/data/related";
+import { toolAnswers } from "../src/data/tool-answers";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DIST = join(__dirname, "..", "dist");
@@ -29,6 +31,16 @@ const esc = (s: string) =>
 // ---------------------------------------------------------------------------
 // Shared page chrome (crawler-visible header / footer with internal links)
 // ---------------------------------------------------------------------------
+
+const linkList = (title: string, items: Array<{ href: string; label: string; text: string }>) =>
+  items.length
+    ? `<section><h2>${esc(title)}</h2><ul>${items
+        .map((i) => `<li><a href="${i.href}">${esc(i.label)}</a> — ${esc(i.text)}</li>`)
+        .join("")}</ul></section>`
+    : "";
+
+const articleLinks = (title: string, articles: typeof blogs) =>
+  linkList(title, articles.map((b) => ({ href: `/blog/${b.slug}`, label: b.title, text: b.excerpt })));
 
 const headerHtml = `
 <header>
@@ -49,9 +61,9 @@ const footerHtml = `
     All processing happens locally on your device — your files never leave your computer.</p>
   </section>
   <nav aria-label="Tools">
-    <h2>Popular Tools</h2>
+    <h2>Tools</h2>
     <ul>
-      ${tools.slice(0, 8).map((t) => `<li><a href="${t.route}">${esc(t.title)}</a></li>`).join("\n      ")}
+      ${tools.map((t) => `<li><a href="${t.route}">${esc(t.title)}</a></li>`).join("\n      ")}
     </ul>
   </nav>
   <nav aria-label="Site">
@@ -133,6 +145,7 @@ for (const tool of tools) {
   const guideKey = tool.id === "image-compressor" ? "imagecompressor" : tool.id;
   const guide = toolGuides[guideKey] || toolGuides[tool.id];
   const seo = seoConfigs[tool.id];
+  const answers = toolAnswers[tool.id];
 
   const guideHtml = guide
     ? `
@@ -201,11 +214,18 @@ for (const tool of tools) {
     structuredData: seo?.structuredData,
     body: page(`
     <h1>${esc(tool.title)}</h1>
-    <p>${esc(tool.description)}. Free, instant, no registration required, and your files never leave your device — all processing happens locally in your web browser.</p>
-    
+    <p>${answers ? esc(answers.summary) : `${esc(tool.description)}. Free, instant, no registration required, and your files never leave your device — all processing happens locally in your web browser.`}</p>
+    ${
+      answers
+        ? `<section><h2>${esc(answers.stepsTitle)}</h2><ol>${answers.steps
+            .map((s) => `<li><strong>${esc(s.title)}.</strong> ${esc(s.text)}</li>`)
+            .join("")}</ol></section>`
+        : ""
+    }
 
     ${guideHtml}
     ${toolFaqHtml}
+    ${articleLinks("Related Articles", articlesForTool(tool.id))}
 
     ${
       related.length
@@ -274,6 +294,8 @@ for (const blog of blogs) {
       <p><small>By <a href="/about">${esc(blog.author)}</a> · Published ${formatBlogDate(blog.date)}${blog.updated ? ` · Updated ${formatBlogDate(blog.updated)}` : ""} · ${esc(blog.category)} · ${esc(blog.readTime)}</small></p>
       ${contentHtml}
     </article>
+    ${linkList("Try the Tools", toolsForArticle(blog.slug).map((t) => ({ href: t.route, label: t.title, text: t.description })))}
+    ${articleLinks("Read Next", articlesForArticle(blog.slug))}
     <p><a href="/blog">← All articles</a></p>
   `),
   });
@@ -559,6 +581,30 @@ const notFoundHtml = template
     `<div id="root"><main><h1>Page not found</h1><p>That page does not exist. <a href="/">Browse all tools</a>.</p></main></div>`,
   );
 writeFileSync(join(DIST, "404.html"), notFoundHtml, "utf-8");
+
+// llms.txt (llmstxt.org): a plain-text index of the site for AI assistants.
+// Generated here so it cannot list a tool or article that no longer exists.
+const llmsTxt = `# Toolzaply
+
+> ${siteConfig.description}
+
+Built and run by ${siteConfig.company.name} (${siteConfig.company.url}).
+
+## Tools
+
+${tools.map((t) => `- [${t.title}](${siteConfig.url}${t.route}): ${t.description}`).join("\n")}
+
+## Articles
+
+${blogs.map((b) => `- [${b.title}](${siteConfig.url}/blog/${b.slug}): ${b.description}`).join("\n")}
+
+## About
+
+- [About](${siteConfig.url}/about): who runs the site
+- [FAQ](${siteConfig.url}/faq): privacy, file handling and browser support
+- [Contact](${siteConfig.url}/contact): how to reach us
+`;
+writeFileSync(join(DIST, "llms.txt"), llmsTxt, "utf-8");
 
 // Guard: the _redirects fallback now returns a real 404 for anything with
 // no static file, which is only safe while every route in App.tsx has one.

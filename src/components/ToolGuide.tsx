@@ -1,4 +1,6 @@
 import { toolGuides } from "@/data/tool-guides";
+import { articlesForTool } from "@/data/related";
+import { RelatedArticles } from "@/components/RelatedArticles";
 import { Lightbulb, AlertTriangle, BookOpen } from "lucide-react";
 
 interface ToolGuideProps {
@@ -9,7 +11,11 @@ export function ToolGuide({ id }: ToolGuideProps) {
   const guide = toolGuides[id];
   if (!guide) return null;
 
+  // The compressor page passes the older "imagecompressor" spelling.
+  const toolId = id === "imagecompressor" ? "image-compressor" : id;
+
   return (
+    <>
     <article className="mt-16 border-t border-border pt-12 max-w-4xl mx-auto">
       {/* Headline */}
       <div className="flex items-start gap-3 mb-6">
@@ -81,5 +87,7 @@ export function ToolGuide({ id }: ToolGuideProps) {
         </div>
       </div>
     </article>
+    <RelatedArticles title="Related Articles" articles={articlesForTool(toolId)} />
+    </>
   );
 }

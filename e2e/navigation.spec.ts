@@ -18,6 +18,8 @@ test.describe("navigation", () => {
 
   test("Featured and All Tools navigate without a full page reload", async ({ page }) => {
     await page.goto("/tools/unit-converter");
+    // The prerendered page is replaced when the app starts; act only after that.
+    await expect(page.locator("main#main-content")).toHaveCount(1);
 
     // Mark the document; a full reload would discard this.
     await page.evaluate(() => {
@@ -50,6 +52,8 @@ test.describe("navigation", () => {
 
   test("skip link is reachable and targets the main landmark", async ({ page }) => {
     await page.goto("/tools/color-tools");
+    // The prerendered page is replaced when the app starts; act only after that.
+    await expect(page.locator("main#main-content")).toHaveCount(1);
     await page.keyboard.press("Tab");
     const focused = page.locator(":focus");
     await expect(focused).toHaveText(/skip to content/i);

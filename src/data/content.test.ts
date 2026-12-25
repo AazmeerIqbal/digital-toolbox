@@ -4,6 +4,7 @@ import { blogs } from "./blogs";
 import { tools } from "./tools";
 import { seoConfigs } from "@/lib/seo-config";
 import { formatBlogDate } from "@/lib/blog-date";
+import { articlesForArticle, articlesForTool, toolsForArticle } from "./related";
 
 const sitemap = readFileSync("public/sitemap.xml", "utf-8");
 
@@ -24,6 +25,22 @@ describe("published content", () => {
         expect(known, `${blog.slug} links to ${href}`).toContain(href);
       }
     }
+  });
+
+  it("links every article to related articles, and from at least two others", () => {
+    for (const { slug } of blogs) {
+      const related = articlesForArticle(slug).map((b) => b.slug);
+      expect(new Set(related).size, slug).toBe(3);
+      expect(related).not.toContain(slug);
+      const inbound = blogs.filter((b) => articlesForArticle(b.slug).some((r) => r.slug === slug));
+      expect(inbound.length, `links to ${slug}`).toBeGreaterThanOrEqual(2);
+      expect(toolsForArticle(slug).length, `tools for ${slug}`).toBeGreaterThan(0);
+    }
+  });
+
+  it("links every tool to an article, except where none fits", () => {
+    const without = tools.filter((t) => articlesForTool(t.id).length === 0).map((t) => t.id);
+    expect(without).toEqual(["age-calculator"]);
   });
 
   it("lists no removed article in the sitemap", () => {

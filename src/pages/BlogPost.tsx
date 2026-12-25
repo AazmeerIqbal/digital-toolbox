@@ -11,6 +11,8 @@ import { motion } from "framer-motion";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { formatBlogDate } from "@/lib/blog-date";
+import { articlesForArticle, toolsForArticle } from "@/data/related";
+import { RelatedArticles } from "@/components/RelatedArticles";
 
 const BlogPost = () => {
   const { slug } = useParams<{ slug: string }>();
@@ -40,6 +42,8 @@ const BlogPost = () => {
       mainEntityOfPage: url,
     },
   };
+
+  const relatedTools = toolsForArticle(blog.slug);
 
   return (
     <>
@@ -112,6 +116,23 @@ const BlogPost = () => {
           >
             <ReactMarkdown remarkPlugins={[remarkGfm]}>{blog.content}</ReactMarkdown>
           </motion.div>
+
+          {relatedTools.length > 0 && (
+            <section className="mt-12">
+              <h2 className="text-2xl font-bold text-foreground mb-4">Try the Tools</h2>
+              <ul className="space-y-4">
+                {relatedTools.map((tool) => (
+                  <li key={tool.id}>
+                    <Link to={tool.route} className="font-medium text-primary hover:underline">
+                      {tool.title}
+                    </Link>
+                    <p className="text-sm text-muted-foreground mt-1">{tool.description}</p>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          <RelatedArticles title="Read Next" articles={articlesForArticle(blog.slug)} />
 
           {/* Back to Blogs Link */}
           <motion.div

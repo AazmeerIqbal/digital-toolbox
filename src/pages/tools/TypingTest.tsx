@@ -19,6 +19,9 @@ import {
   Type,
 } from "lucide-react";
 import { InContentAd } from "@/components/AdSense";
+import { toolAnswers } from "@/data/tool-answers";
+
+const answers = toolAnswers["typing-test"];
 
 // ─── Word pools ───────────────────────────────────────────────────────────────
 
@@ -504,14 +507,8 @@ export default function TypingTest() {
 
           <ToolExplanation
             title="Typing Speed Test"
-            description="Toolzaply's free typing test measures your speed in WPM (words per minute) and accuracy, monkeytype-style. Choose time mode (15–120 seconds), words mode (10–100 words), or quote mode, with optional punctuation and numbers. The timer starts automatically on your first keystroke and stops the moment you finish the text or time runs out. Results include net WPM, raw WPM, accuracy, error count, and a consistency score."
-            howToUse={[
-              "Pick a mode: time (test ends when the clock runs out), words (ends when you finish the word count), or quote (type a full quote).",
-              "Optionally enable punctuation and numbers for a harder, more realistic test.",
-              "Just start typing — the timer starts automatically on your first keystroke.",
-              "The test ends automatically when time expires or you finish the text.",
-              "Press Esc anytime to restart with fresh words.",
-            ]}
+            description={answers.summary}
+            howToUse={answers.steps.map((s) => `${s.title}: ${s.text}`)}
             features={[
               "3 test modes: time (15/30/60/120s), words (10/25/50/100), and quote.",
               "Punctuation and numbers modifiers for realistic difficulty.",
@@ -522,11 +519,7 @@ export default function TypingTest() {
               "Random common-word streams — never the same test twice.",
               "Esc to instantly restart. Paste blocked for authentic results.",
             ]}
-            faqs={[
-              { question: "How is WPM calculated?", answer: "Net WPM = (correctly typed characters ÷ 5) ÷ minutes elapsed. The divisor 5 is the standard average word length. Raw WPM counts all keystrokes including errors." },
-              { question: "What is the consistency score?", answer: "Consistency measures how steady your typing speed was throughout the test, computed from the variation in your WPM over time. 100% means perfectly steady pace; lower scores mean bursts and pauses." },
-              { question: "What is a good typing speed?", answer: "The average is around 40 WPM. Professional typists reach 65–75 WPM, and top typists exceed 100 WPM. Accuracy above 95% matters more than raw speed when improving." },
-            ]}
+            faqs={answers.faqs.map((f) => ({ question: f.q, answer: f.a }))}
           />
           <ToolGuide id="typing-test" />
         </motion.div>

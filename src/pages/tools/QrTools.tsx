@@ -38,6 +38,9 @@ import type { Html5QrcodeScanner } from "html5-qrcode";
 import { checkQrFit, type EccLevel } from "@/lib/tools/qr-capacity";
 import { ToolLayout } from "@/components/ToolLayout";
 import { ToolGuide } from "@/components/ToolGuide";
+import { toolAnswers } from "@/data/tool-answers";
+
+const answers = toolAnswers["qr-tools"];
 
 export default function QrTools() {
   const seoConfig = getSEOConfig("qr-tools");
@@ -182,8 +185,8 @@ export default function QrTools() {
               <h1 className="text-4xl font-bold text-foreground mb-4">
                 QR Code Generator & Scanner
               </h1>
-              <p className="text-xl text-muted-foreground">
-                Create and scan QR codes instantly with our free online tool
+              <p className="text-base md:text-xl text-muted-foreground">
+                {answers.summary}
               </p>
             </div>
 
@@ -499,47 +502,25 @@ export default function QrTools() {
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                     {/* Generator Instructions */}
                     <div>
-                      <h3 className="font-semibold mb-4 text-primary">QR Code Generator</h3>
-                      <div className="space-y-3">
-                        <div className="flex items-start gap-3">
-                          <div className="flex-shrink-0 w-6 h-6 bg-primary text-primary-foreground rounded-full flex items-center justify-center text-xs font-semibold">
-                            1
-                          </div>
-                          <div>
-                            <h4 className="font-medium text-sm mb-1">Enter Your Data</h4>
-                            <p className="text-xs text-muted-foreground">
-                              Type or paste any text, URL, email, or data you want to encode.
-                            </p>
-                          </div>
-                        </div>
-                        <div className="flex items-start gap-3">
-                          <div className="flex-shrink-0 w-6 h-6 bg-primary text-primary-foreground rounded-full flex items-center justify-center text-xs font-semibold">
-                            2
-                          </div>
-                          <div>
-                            <h4 className="font-medium text-sm mb-1">Choose Size</h4>
-                            <p className="text-xs text-muted-foreground">
-                              Select the appropriate size for your intended use.
-                            </p>
-                          </div>
-                        </div>
-                        <div className="flex items-start gap-3">
-                          <div className="flex-shrink-0 w-6 h-6 bg-primary text-primary-foreground rounded-full flex items-center justify-center text-xs font-semibold">
-                            3
-                          </div>
-                          <div>
-                            <h4 className="font-medium text-sm mb-1">Download</h4>
-                            <p className="text-xs text-muted-foreground">
-                              Click download to save your QR code as a PNG image.
-                            </p>
-                          </div>
-                        </div>
-                      </div>
+                      <h3 className="font-semibold mb-4 text-primary">{answers.stepsTitle}</h3>
+                      <ol className="space-y-3">
+                        {answers.steps.map((step, i) => (
+                          <li key={step.title} className="flex items-start gap-3">
+                            <div className="flex-shrink-0 w-6 h-6 bg-primary text-primary-foreground rounded-full flex items-center justify-center text-xs font-semibold">
+                              {i + 1}
+                            </div>
+                            <div>
+                              <h4 className="font-medium text-sm mb-1">{step.title}</h4>
+                              <p className="text-xs text-muted-foreground">{step.text}</p>
+                            </div>
+                          </li>
+                        ))}
+                      </ol>
                     </div>
 
                     {/* Scanner Instructions */}
                     <div>
-                      <h3 className="font-semibold mb-4 text-primary">QR Code Scanner</h3>
+                      <h3 className="font-semibold mb-4 text-primary">How to Scan a QR Code</h3>
                       <div className="space-y-3">
                         <div className="flex items-start gap-3">
                           <div className="flex-shrink-0 w-6 h-6 bg-primary text-primary-foreground rounded-full flex items-center justify-center text-xs font-semibold">
@@ -548,7 +529,7 @@ export default function QrTools() {
                           <div>
                             <h4 className="font-medium text-sm mb-1">Start Scanner</h4>
                             <p className="text-xs text-muted-foreground">
-                              Click "Start Scanner" and allow camera access when prompted.
+                              Click "Start Scanner", then allow camera access or choose "Scan an Image File".
                             </p>
                           </div>
                         </div>
@@ -597,60 +578,12 @@ export default function QrTools() {
                 </CardHeader>
                 <CardContent>
                   <Accordion type="single" collapsible className="space-y-2">
-                    <AccordionItem value="item-1" className="border rounded-lg px-4">
-                      <AccordionTrigger className="text-left">
-                        What types of data can I encode in QR codes?
-                      </AccordionTrigger>
-                      <AccordionContent className="text-muted-foreground">
-                        QR codes can store various types of data including plain text, URLs, email addresses, 
-                        phone numbers, SMS messages, WiFi credentials, contact information (vCard), calendar 
-                        events, and more. The limit is approximately 4,296 alphanumeric characters.
-                      </AccordionContent>
-                    </AccordionItem>
-
-                    <AccordionItem value="item-2" className="border rounded-lg px-4">
-                      <AccordionTrigger className="text-left">
-                        Can I customize the appearance of generated QR codes?
-                      </AccordionTrigger>
-                      <AccordionContent className="text-muted-foreground">
-                        Currently, our tool generates standard black and white QR codes in three sizes (128px, 
-                        256px, 512px). The codes are optimized for maximum compatibility and scannability across 
-                        all devices and QR code readers.
-                      </AccordionContent>
-                    </AccordionItem>
-
-                    <AccordionItem value="item-3" className="border rounded-lg px-4">
-                      <AccordionTrigger className="text-left">
-                        Do I need to allow camera access for the scanner?
-                      </AccordionTrigger>
-                      <AccordionContent className="text-muted-foreground">
-                        Yes, the QR code scanner requires camera access to function. When you click "Start Scanner", 
-                        your browser will ask for permission to access your camera. This is completely secure and 
-                        the camera feed is processed locally on your device.
-                      </AccordionContent>
-                    </AccordionItem>
-
-                    <AccordionItem value="item-4" className="border rounded-lg px-4">
-                      <AccordionTrigger className="text-left">
-                        Are the QR codes generated by this tool permanent?
-                      </AccordionTrigger>
-                      <AccordionContent className="text-muted-foreground">
-                        Yes, QR codes are static and permanent. Once generated, they will always contain the same 
-                        data you encoded. Unlike dynamic QR codes that redirect through a service, these codes 
-                        work independently and don't rely on our service to function.
-                      </AccordionContent>
-                    </AccordionItem>
-
-                    <AccordionItem value="item-5" className="border rounded-lg px-4">
-                      <AccordionTrigger className="text-left">
-                        Can I scan QR codes from images on my device?
-                      </AccordionTrigger>
-                      <AccordionContent className="text-muted-foreground">
-                        Currently, our scanner works with live camera feed. If you need to scan QR codes from 
-                        saved images, you can display the image on another screen and scan it with the camera, 
-                        or use your device's built-in QR code scanner from the photo gallery.
-                      </AccordionContent>
-                    </AccordionItem>
+                    {answers.faqs.map((faq) => (
+                      <AccordionItem key={faq.q} value={faq.q} className="border rounded-lg px-4">
+                        <AccordionTrigger className="text-left">{faq.q}</AccordionTrigger>
+                        <AccordionContent className="text-muted-foreground">{faq.a}</AccordionContent>
+                      </AccordionItem>
+                    ))}
                   </Accordion>
                 </CardContent>
               </Card>
