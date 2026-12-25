@@ -6,12 +6,31 @@ import {
   hexToRgb,
   hslToHex,
   normalizeHex,
+  parseColor,
   relativeLuminance,
   rgbToCmyk,
   rgbToHex,
   rgbToHsl,
   wcagCheck,
 } from "./color";
+
+describe("parseColor", () => {
+  it("reads rgb, hsl, bare numbers and hex", () => {
+    expect(parseColor("rgb(255, 99, 72)")).toBe("#ff6348");
+    expect(parseColor("255, 99, 72")).toBe("#ff6348");
+    expect(parseColor("rgb(255 99 72 / 50%)")).toBe("#ff6348");
+    expect(parseColor("rgba(255, 99, 72, 0.5)")).toBe("#ff6348");
+    expect(parseColor("hsl(0, 100%, 50%)")).toBe("#ff0000");
+    expect(parseColor("hsl(120deg 100% 25%)")).toBe("#008000");
+    expect(parseColor("#F63")).toBe("#ff6633");
+  });
+
+  it("rejects values out of range and half-typed input", () => {
+    for (const bad of ["", "rgb(", "rgb(256, 0, 0)", "300, 1, 1", "rgb(10%, 20%, 30%)", "hsl(400, 1%, 1%)", "1, 2", "red"]) {
+      expect(parseColor(bad), bad).toBeNull();
+    }
+  });
+});
 
 describe("normalizeHex", () => {
   it("accepts 3-digit shorthand", () => {

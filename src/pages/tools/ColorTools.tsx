@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Palette, Copy, Shuffle } from "lucide-react";
 import {
-  generateHarmony, hexToHsl, hexToRgb, normalizeHex, rgbToCmyk, wcagCheck,
+  generateHarmony, hexToHsl, hexToRgb, normalizeHex, parseColor, rgbToCmyk, wcagCheck,
   type HarmonyName,
 } from "@/lib/tools/color";
 import { copyText } from "@/lib/browser";
@@ -23,6 +23,9 @@ import { ToolExplanation } from "@/components/ToolExplanation";
 import { ToolGuide } from "@/components/ToolGuide";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { InContentAd } from "@/components/AdSense";
+import { toolAnswers } from "@/data/tool-answers";
+
+const answers = toolAnswers["color-tools"];
 
 export default function ColorTools() {
   const seoConfig = getSEOConfig("color-tools");
@@ -50,7 +53,7 @@ export default function ColorTools() {
     );
   };
 
-  const normalized = normalizeHex(hexDraft) ?? normalizeHex(selectedColor);
+  const normalized = parseColor(hexDraft) ?? normalizeHex(selectedColor);
   const rgb = normalized ? hexToRgb(normalized) : null;
   const hsl = normalized ? hexToHsl(normalized) : null;
   const cmyk = rgb ? rgbToCmyk(rgb) : null;
@@ -262,7 +265,7 @@ export default function ColorTools() {
               Color Tools Suite
             </h1>
             <p className="text-lg text-muted-foreground">
-              Complete toolkit for working with colors
+              {answers.summary}
             </p>
           </div>
 
@@ -275,7 +278,7 @@ export default function ColorTools() {
                   Color Picker
                 </CardTitle>
                 <CardDescription>
-                  Pick a color and get its values in different formats
+                  Pick a color, or type a HEX, RGB or HSL value
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -302,22 +305,22 @@ export default function ColorTools() {
                   </div>
 
                   <label htmlFor="hex-input" className="block text-sm font-medium">
-                    Hex value
+                    HEX, RGB or HSL value
                   </label>
                   <Input
                     id="hex-input"
                     value={hexDraft}
                     onChange={(e) => {
                       setHexDraft(e.target.value);
-                      const ok = normalizeHex(e.target.value);
+                      const ok = parseColor(e.target.value);
                       if (ok) setSelectedColor(ok);
                     }}
-                    aria-invalid={hexDraft.trim() !== "" && !normalizeHex(hexDraft)}
-                    placeholder="#3b82f6 or #f00"
+                    aria-invalid={hexDraft.trim() !== "" && !parseColor(hexDraft)}
+                    placeholder="#3b82f6 or rgb(59, 130, 246)"
                   />
-                  {hexDraft.trim() !== "" && !normalizeHex(hexDraft) && (
+                  {hexDraft.trim() !== "" && !parseColor(hexDraft) && (
                     <p role="alert" className="text-sm text-destructive">
-                      Not a valid hex colour. Try #3b82f6, #f00, or 3b82f6.
+                      Not a color we can read. Try #3b82f6, rgb(59, 130, 246) or hsl(217, 91%, 60%).
                     </p>
                   )}
                 </div>
@@ -429,7 +432,7 @@ export default function ColorTools() {
               <CardHeader>
                 <CardTitle>Contrast Checker</CardTitle>
                 <CardDescription>
-                  WCAG contrast of the selected colour against a background
+                  WCAG contrast of the selected color against a background
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
@@ -497,7 +500,7 @@ export default function ColorTools() {
             <CardHeader>
               <CardTitle>Palette Generator</CardTitle>
               <CardDescription>
-                Generate random color palettes for your projects
+                Build a palette from the color you picked
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -521,7 +524,7 @@ export default function ColorTools() {
                   </select>
                   <Button onClick={generatePalette} className="w-full">
                     <Shuffle className="mr-2 h-4 w-4" />
-                    Generate palette from this colour
+                    Generate palette from this color
                   </Button>
                 </div>
 
@@ -552,8 +555,7 @@ export default function ColorTools() {
             <CardHeader>
               <CardTitle>Gradient Gallery</CardTitle>
               <CardDescription>
-                Beautiful, widely used gradients. Filter by category and copy in
-                CSS or Tailwind.
+                Ready-made gradients to copy as CSS or Tailwind classes.
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -616,41 +618,23 @@ export default function ColorTools() {
                 ))}
               </Tabs>
             </CardContent>
-
-            <ToolExplanation
-              title="Color Tools Suite"
-              description="Toolzaply's Color Tools Suite is an all-in-one design companion that combines a precise color picker, multiple layout conversions (HEX, RGB, HSL), a random palette generator, and an extensive collection of CSS and Tailwind gradients. Perfect for front-end developers, web designers, and digital artists, it provides immediate codes to copy with one click. Like all Toolzaply utilities, all calculations and code generation occur entirely in your local browser, ensuring maximum privacy and no background data tracking."
-              howToUse={[
-                "Pick a color using the native browser picker or enter a HEX color code in the input field.",
-                "Instantly read and copy the converted RGB or HSL equivalent.",
-                "Use the 'Palette Generator' to generate cohesive color themes randomly.",
-                "Browse the Gradient Gallery and filter by categories like Warm, Cool, Purple, or Pastel.",
-                "Click 'CSS' or 'TW' on any gradient to copy the exact style rules to your clipboard."
-              ]}
-              features={[
-                "Interactive color wheel picker supporting HEX inputs.",
-                "Instant conversion to RGB and HSL color models.",
-                "Dynamic random palette generator with visual preview tiles.",
-                "Filtered gradient gallery supporting CSS standard syntax and Tailwind class codes.",
-                "Zero server requests: runs client-side for maximum rendering speed and privacy."
-              ]}
-              faqs={[
-                {
-                  question: "What is the difference between HEX, RGB, and HSL?",
-                  answer: "HEX is a hexadecimal representation of Red, Green, and Blue channels. RGB defines them with numbers (0-255). HSL defines Hue (angle on color wheel), Saturation (color intensity), and Lightness (luminance), which is often more intuitive for designers."
-                },
-                {
-                  question: "What does the 'TW' copy button on gradients do?",
-                  answer: "It copies the Tailwind CSS classes required to render that exact gradient, such as 'bg-gradient-to-r from-[#ef4444] to-[#f59e0b]'."
-                },
-                {
-                  question: "Do I need to install any plugin to use this picker?",
-                  answer: "No, this tool uses standard browser APIs. It is fully compatible with modern browsers on both desktop and mobile devices without any extension or plugin."
-                }
-              ]}            />
-
-            <ToolGuide id="color-tools" />
           </Card>
+
+          <ToolExplanation
+            title="Color Tools Suite"
+            description={answers.summary}
+            howToUse={answers.steps.map((s) => `${s.title}: ${s.text}`)}
+            features={[
+              "Color picker with HEX, RGB, HSL and CMYK values to copy.",
+              "Accepts HEX, RGB and HSL input.",
+              "Contrast checker for WCAG AA and AAA, for normal and large text.",
+              "Six palette types built from your color.",
+              "18 ready-made gradients to copy as CSS or Tailwind classes.",
+            ]}
+            faqs={answers.faqs.map((x) => ({ question: x.q, answer: x.a }))}
+          />
+
+          <ToolGuide id="color-tools" />
         </motion.div>
       </ToolLayout>
     </>

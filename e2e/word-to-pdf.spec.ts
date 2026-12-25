@@ -87,6 +87,53 @@ test.describe("Word to PDF", () => {
     expect(Math.abs(box!.height - 841.89)).toBeGreaterThan(10);
   });
 
+  /**
+   * docx-preview only breaks at manual page breaks, so a long report came out
+   * as one page several sheets tall, and every list item was numbered "1.".
+   */
+  test("a long report is cut into real pages without losing text", async ({ page }) => {
+    await page.goto("/tools/word-to-pdf");
+    await page.setInputFiles('input[type="file"]', path.join(FIXTURES, "report.docx"));
+    const sections = page.locator("section.docx-preview");
+    await expect(sections.last()).toContainText("Wide line 30", { timeout: 60_000 });
+
+    const pages = await sections.evaluateAll((els) =>
+      els.map((el) => {
+        const read = (s: string) => el.querySelector(s)?.textContent ?? "";
+        return {
+          height: (el as HTMLElement).offsetHeight,
+          wanted: parseFloat(getComputedStyle(el).minHeight),
+          header: read("header"),
+          footer: read("footer"),
+          text: Array.from(el.querySelectorAll("article"), (a) => a.textContent).join(""),
+        };
+      }),
+    );
+
+    // Word makes 5 pages. Fonts differ between machines, so allow one more or less.
+    expect(pages.length).toBeGreaterThanOrEqual(4);
+    expect(pages.length).toBeLessThanOrEqual(6);
+    pages.forEach((p, i) => {
+      expect(Math.abs(p.height - p.wanted), `height of page ${i + 1}`).toBeLessThanOrEqual(2);
+      expect(p.header).toBe(i === 0 ? "FIRST PAGE HEADER" : "RUNNING HEADER");
+      expect(p.footer).toBe(`Page ${i + 1} of ${pages.length}`);
+    });
+
+    // Every sentence survives once and in order, also where a paragraph was cut.
+    const text = pages.map((p) => p.text).join("");
+    const found = [...text.matchAll(/Sentence (\d)-(\d+) explains one more part/g)].map((m) => `${m[1]}-${m[2]}`);
+    const wanted = Array.from({ length: 7 }, (_, s) =>
+      Array.from({ length: 14 }, (_, k) => `${s + 1}-${k + 1}`),
+    ).flat();
+    expect(found).toEqual(wanted);
+
+    // Two lists share one definition; both must be numbered.
+    expect(text).toContain("1.Alpha");
+    expect(text).toContain("2.Beta");
+    expect(text).toContain("1.Gamma restarted");
+    expect(text).toContain("2.Delta");
+  });
+
   test("a landscape document produces a landscape page", async ({ page }) => {
     const box = firstMediaBox(await convert(page, "landscape.docx"));
     expect(box).not.toBeNull();

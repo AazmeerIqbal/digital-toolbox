@@ -6,8 +6,9 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Database, User, Mail, Phone, MapPin, FileText, Copy, Download } from "lucide-react";
-import { faker } from "@faker-js/faker";
 import { toCsv } from "@/lib/tools/csv";
+import { generateFakeData, readSeed, type DataType } from "@/lib/tools/fake-data";
+import { toolAnswers } from "@/data/tool-answers";
 import { copyText, downloadText } from "@/lib/browser";
 import { useToast } from "@/hooks/use-toast";
 import { ToolLayout } from "@/components/ToolLayout";
@@ -16,140 +17,31 @@ import { getSEOConfig } from "@/lib/seo-config";
 import { ToolExplanation } from "@/components/ToolExplanation";
 import { ToolGuide } from "@/components/ToolGuide";
 
-type DataType = 'person' | 'address' | 'contact' | 'lorem' | 'json';
+const answers = toolAnswers["fake-data-generator"];
 
 export default function FakeDataGenerator() {
   const seoConfig = getSEOConfig("fake-data-generator");
   const [dataType, setDataType] = useState<DataType>('person');
   const [count, setCount] = useState(5);
   const [seed, setSeed] = useState("");
+  const [usedSeed, setUsedSeed] = useState<number | null>(null);
   const [generatedData, setGeneratedData] = useState<string>('');
   const { toast } = useToast();
 
-  const generatePersonData = (num: number) => {
-    const people = [];
-    for (let i = 0; i < num; i++) {
-      people.push({
-        id: faker.string.uuid(),
-        firstName: faker.person.firstName(),
-        lastName: faker.person.lastName(),
-        email: faker.internet.email(),
-        phone: faker.phone.number(),
-        dateOfBirth: faker.date.birthdate().toISOString().split('T')[0],
-        address: {
-          street: faker.location.streetAddress(),
-          city: faker.location.city(),
-          state: faker.location.state(),
-          zipCode: faker.location.zipCode(),
-          country: faker.location.country()
-        },
-        job: {
-          title: faker.person.jobTitle(),
-          company: faker.company.name(),
-          department: faker.person.jobArea()
-        }
-      });
-    }
-    return JSON.stringify(people, null, 2);
-  };
-
-  const generateAddressData = (num: number) => {
-    const addresses = [];
-    for (let i = 0; i < num; i++) {
-      addresses.push({
-        street: faker.location.streetAddress(),
-        city: faker.location.city(),
-        state: faker.location.state(),
-        zipCode: faker.location.zipCode(),
-        // The default faker locale is en (US), so street/state/zip are
-        // US-shaped; drawing a random world country produced records like
-        // "state: Nebraska, country: Chad".
-        country: "United States",
-        coordinates: {
-          latitude: faker.location.latitude(),
-          longitude: faker.location.longitude()
-        }
-      });
-    }
-    return JSON.stringify(addresses, null, 2);
-  };
-
-  const generateContactData = (num: number) => {
-    const contacts = [];
-    for (let i = 0; i < num; i++) {
-      contacts.push({
-        name: faker.person.fullName(),
-        email: faker.internet.email(),
-        phone: faker.phone.number(),
-        website: faker.internet.url(),
-        company: faker.company.name()
-      });
-    }
-    return JSON.stringify(contacts, null, 2);
-  };
-
-  const generateLoremText = (num: number) => {
-    const paragraphs = [];
-    for (let i = 0; i < num; i++) {
-      paragraphs.push(faker.lorem.paragraph());
-    }
-    return paragraphs.join('\n\n');
-  };
-
-  const generateJsonData = (num: number) => {
-    const objects = [];
-    for (let i = 0; i < num; i++) {
-      objects.push({
-        id: faker.string.uuid(),
-        name: faker.commerce.productName(),
-        description: faker.commerce.productDescription(),
-        // price() returns a string in faker v9; emit a real number
-        // so the schema is consistent with weight below.
-        price: Number(faker.commerce.price()),
-        category: faker.commerce.department(),
-        inStock: faker.datatype.boolean(),
-        createdAt: faker.date.recent().toISOString(),
-        attributes: {
-          color: faker.color.human(),
-          size: faker.helpers.arrayElement(['XS', 'S', 'M', 'L', 'XL']),
-          weight: faker.number.float({ min: 0.1, max: 10, fractionDigits: 2 })
-        }
-      });
-    }
-    return JSON.stringify(objects, null, 2);
-  };
-
   const generateData = () => {
-    // Without a seed the output is irreproducible, which defeats the stated
-    // use case of database seeding and test fixtures — close the tab and the
-    // dataset is gone for good.
-    const usedSeed = seed.trim() === "" ? Math.floor(Math.random() * 1e9) : Number(seed);
-    if (Number.isFinite(usedSeed)) {
-      faker.seed(usedSeed);
-      setSeed(String(usedSeed));
+    const nextSeed = readSeed(seed);
+    if (nextSeed === null) {
+      toast({
+        variant: "destructive",
+        title: "Seed not usable",
+        description: "Enter a whole number of up to 9 digits, or leave the seed blank.",
+      });
+      return;
     }
-
-    let data = '';
-    
-    switch (dataType) {
-      case 'person':
-        data = generatePersonData(count);
-        break;
-      case 'address':
-        data = generateAddressData(count);
-        break;
-      case 'contact':
-        data = generateContactData(count);
-        break;
-      case 'lorem':
-        data = generateLoremText(count);
-        break;
-      case 'json':
-        data = generateJsonData(count);
-        break;
-    }
-    
-    setGeneratedData(data);
+    // Shown with the result rather than typed into the box: filling the box
+    // made every later click return the same data.
+    setUsedSeed(nextSeed);
+    setGeneratedData(generateFakeData(dataType, count, nextSeed));
     toast({ title: "Success", description: "Data generated successfully!" });
   };
 
@@ -215,7 +107,7 @@ export default function FakeDataGenerator() {
           >
             <div className="text-center mb-8">
               <h1 className="text-4xl font-bold text-foreground mb-4">Fake Data Generator</h1>
-              <p className="text-xl text-muted-foreground">Generate test data for development and testing</p>
+              <p className="text-base md:text-xl text-muted-foreground">{answers.summary}</p>
             </div>
 
             <Card className="mb-6">
@@ -283,8 +175,8 @@ export default function FakeDataGenerator() {
                     inputMode="numeric"
                   />
                   <p className="mt-1 text-xs text-muted-foreground">
-                    The same seed always produces the same data, so you can
-                    regenerate or share an exact dataset.
+                    Enter a whole number to get the same data every time. Leave
+                    it blank for new data on each click.
                   </p>
                 </div>
 
@@ -297,9 +189,14 @@ export default function FakeDataGenerator() {
             {generatedData && (
               <Card>
                 <CardHeader>
-                  <div className="flex items-center justify-between">
-                    <CardTitle>Generated Data</CardTitle>
-                    <div className="flex gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <CardTitle>Generated Data</CardTitle>
+                      {usedSeed !== null && (
+                        <CardDescription className="mt-1">Seed: {usedSeed}</CardDescription>
+                      )}
+                    </div>
+                    <div className="flex flex-wrap gap-2">
                       <Button size="sm" variant="outline" onClick={copyToClipboard}>
                         <Copy className="h-4 w-4 mr-2" />
                         Copy
@@ -329,35 +226,18 @@ export default function FakeDataGenerator() {
 
             <ToolExplanation
               title="Fake Data Generator"
-              description="Toolzaply's free online Fake Data Generator is a developer-focused utility designed to quickly compile randomized placeholder datasets including mock user profiles, street addresses, email contacts, product catalogs, and raw Lorem Ipsum texts. It supports instant data counts up to 100 entries and exports directly as JSON or text format. All mock libraries are generated purely client-side using JavaScript, which guarantees that zero user specifications are ever sent to an external database."
-              howToUse={[
-                "Select your desired data schema type (e.g., Person, Address, Contact Info, Lorem Ipsum, Product JSON).",
-                "Enter the number of items or paragraphs you wish to output (between 1 and 100).",
-                "Click 'Generate Data' to execute the mock data compiler.",
-                "Examine the generated dataset in the syntax-highlighted editor box.",
-                "Click 'Copy' to copy the dataset to your clipboard, or click 'Download' to save the file locally as a .json or .txt file."
-              ]}
+              description={answers.summary}
+              howToUse={answers.steps.map((s) => `${s.title}: ${s.text}`)}
               features={[
-                "Generates detailed nested user schemas including names, UUIDs, addresses, and careers.",
-                "Generates standard geographic locations and geo-coordinates.",
-                "Generates commerce objects with prices, inventory booleans, and custom parameters.",
-                "Single-click copy-to-clipboard and local file downloading.",
-                "100% browser-based generation powered by the Faker engine; works entirely offline."
+                "Person: name, email, phone, date of birth, address and job.",
+                "Address: US-style street, city, state and ZIP, plus coordinates.",
+                "Contact: name, email, phone, website and company.",
+                "Product JSON: name, description, price, category, stock and attributes.",
+                "Lorem Ipsum: 1 to 100 paragraphs of placeholder text.",
+                "Copy the result, or save it as JSON, CSV or plain text.",
               ]}
-              faqs={[
-                {
-                  question: "What format is the output data provided in?",
-                  answer: "All structured schemas (People, Addresses, Contacts, Products) are generated as valid, pretty-printed JSON arrays. The Lorem Ipsum generator outputs raw plain text paragraphs."
-                },
-                {
-                  question: "Is there any risk of exposing real user information?",
-                  answer: "No. The Faker library compiles data using predefined token patterns and dictionary maps. None of the details represent actual individuals, emails, addresses, or phone numbers."
-                },
-                {
-                  question: "Can I use this generated data for commercial testing?",
-                  answer: "Yes, the generated data is completely license-free and can be used in commercial mock APIs, unit testing suites, database seeding, or design mockups without restriction."
-                }
-              ]}            />
+              faqs={answers.faqs.map((x) => ({ question: x.q, answer: x.a }))}
+            />
 
             <ToolGuide id="fake-data-generator" />
           </motion.div>

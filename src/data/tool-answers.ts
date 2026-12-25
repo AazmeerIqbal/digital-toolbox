@@ -257,4 +257,184 @@ export const toolAnswers: Record<string, ToolAnswers> = {
       },
     ],
   },
+  "pdf-tools": {
+    summary:
+      "Merge, split, rotate and compress PDFs, or pull out their text and pictures, free and without an account. Files are processed in your browser and are not uploaded. Each PDF can be up to 50 MB.",
+    stepsTitle: "How to Merge PDF Files",
+    steps: [
+      {
+        title: "Select Merge PDFs",
+        text: "It is the first of the six tools. The others are Split, Rotate, Compress, Extract Text and Extract Images.",
+      },
+      {
+        title: "Add your files in order",
+        text: "Choose or drop two or more PDFs. They are joined in the order shown in the list, so add the first one first.",
+      },
+      {
+        title: "Merge and check",
+        text: "Click Merge PDFs to download merged.pdf, then open it and check the pages.",
+      },
+    ],
+    faqs: [
+      {
+        q: "How do I change the order of the files I am merging?",
+        a: "Files are joined in the order they appear in the list. The list cannot be rearranged, so remove a file and add it again to move it to the end.",
+      },
+      {
+        q: "How do I split a PDF?",
+        a: "Select Split PDF, add one file and enter the pages you want, such as 1-3, 5, 7-9. Leave the box empty for every page. Each page is saved as its own PDF. To get one PDF with several pages, merge those files afterwards.",
+      },
+      {
+        q: "Why did my PDF hardly get smaller?",
+        a: "Compress packs the file's internal structure and does not touch the pictures. In our test a 20-page text PDF shrank by 46%, while a PDF of two photos shrank by 0.03%. For photo PDFs, compress the images first and build a new PDF from them.",
+      },
+      {
+        q: "Will merging keep form fields and bookmarks?",
+        a: "No. Merging copies the pages but not form fields or bookmarks. Print a filled-in form to PDF before you merge it.",
+      },
+      {
+        q: "Why is no text found in my PDF?",
+        a: "It is probably a scan, which is a picture of a page. Extract Text reads only real, selectable text and does not include OCR.",
+      },
+      {
+        q: "Can I use a password-protected PDF?",
+        a: "No. If you know the password, open the file in your PDF reader, print it to a new PDF and use that copy.",
+      },
+    ],
+  },
+  "word-to-pdf": {
+    summary:
+      "Convert a Word .docx file to PDF, free and without an account. You see every page before you download, and your document is not uploaded. The pages are saved as images, so the text in the PDF cannot be selected or searched.",
+    stepsTitle: "How to Convert Word to PDF",
+    steps: [
+      {
+        title: "Add your document",
+        text: "Choose or drop a .docx file of up to 50 MB.",
+      },
+      {
+        title: "Check the preview",
+        text: "Look at the page breaks, tables and pictures. The PDF will have the same pages.",
+      },
+      {
+        title: "Download the PDF",
+        text: "Click Download PDF. Long documents take a little longer, because each page is drawn in turn.",
+      },
+    ],
+    faqs: [
+      {
+        q: "Can I select or search the text in the PDF?",
+        a: "No. Each page is saved as a picture, so text cannot be selected, searched or read by a screen reader, and links do not work. If you need that, use File, Save As, PDF in Word or File, Download, PDF in Google Docs.",
+      },
+      {
+        q: "Should I use it for a resume?",
+        a: "Not for online applications, because hiring software cannot read text in a picture. Export the PDF from Word or Google Docs, or use the ATS version in our Resume Builder.",
+      },
+      {
+        q: "Will the page breaks match Word?",
+        a: "Usually closely, but not always. Browsers space lines a little differently from Word, and a missing font is replaced by another. Insert a page break in Word wherever a new page matters, then check the preview.",
+      },
+      {
+        q: "Can I convert an old .doc file?",
+        a: "Not directly. Open it in Word, Google Docs or LibreOffice, save it as .docx and convert that.",
+      },
+      {
+        q: "What may not convert correctly?",
+        a: "SmartArt, charts, WordArt and complex text boxes may be missing or look different. Footnotes are placed at the end of their section, and table heading rows are not repeated on each page.",
+      },
+      {
+        q: "Is my document uploaded?",
+        a: "No. It is converted in your browser, on your own device.",
+      },
+    ],
+  },
+  "color-tools": {
+    summary:
+      "Convert colors between HEX, RGB, HSL and CMYK, check text contrast, and build a palette from any color. Pick a color or type its value, then click to copy the result. Free, with no account.",
+    stepsTitle: "How to Convert RGB to HEX",
+    steps: [
+      {
+        title: "Type your color",
+        text: "Enter a value such as rgb(255, 99, 72) in the box, or use the color picker.",
+      },
+      {
+        title: "Copy the format you need",
+        text: "HEX, RGB, HSL and CMYK appear together, each with a copy button.",
+      },
+      {
+        title: "Check contrast or build a palette",
+        text: "Set a background to see whether text passes WCAG, or choose a palette type to get matching colors.",
+      },
+    ],
+    faqs: [
+      {
+        q: "How do I convert RGB to HEX?",
+        a: "Write each of the three numbers as a two-digit hexadecimal number and join them after a #. For example, rgb(255, 99, 72) is #ff6348, because 255 is ff, 99 is 63 and 72 is 48. Type the RGB value above to do it automatically.",
+      },
+      {
+        q: "How do I convert HEX to RGB?",
+        a: "Split the code into three pairs and convert each from hexadecimal. #3b82f6 becomes 3b, 82 and f6, which is rgb(59, 130, 246).",
+      },
+      {
+        q: "What contrast ratio does text need?",
+        a: "WCAG level AA asks for at least 4.5:1 for normal text and 3:1 for large text. Level AAA asks for 7:1 and 4.5:1. Large means at least 24 pixels, or about 18.7 pixels in bold.",
+      },
+      {
+        q: "Can I use the CMYK values for printing?",
+        a: "Only as a starting point. They are calculated from RGB without a color profile, and the printed result depends on the printer, ink and paper. Ask your printer for the values to use.",
+      },
+      {
+        q: "Which palettes can I make?",
+        a: "Complementary, analogous, triadic, split complementary, tetradic and monochromatic. Each has five colors and starts from the color you picked.",
+      },
+      {
+        q: "What does the TW button on a gradient copy?",
+        a: "Tailwind CSS classes, such as bg-gradient-to-r from-[#ef4444] to-[#f59e0b]. The CSS button copies a standard linear-gradient value.",
+      },
+    ],
+  },
+  "fake-data-generator": {
+    summary:
+      "Generate up to 100 fake people, addresses, contacts or products for testing, and save them as JSON or CSV. Emails use reserved example domains and phone numbers use 555-01xx, so test messages cannot reach a real person.",
+    stepsTitle: "How to Generate Test Data",
+    steps: [
+      {
+        title: "Choose a data type",
+        text: "Pick Person, Address, Contact, Product JSON or Lorem Ipsum.",
+      },
+      {
+        title: "Set the number of items",
+        text: "Enter 1 to 100. Add a seed if you want to get the same data again.",
+      },
+      {
+        title: "Generate and save",
+        text: "Click Generate Data, then copy the result or download it as .json or .csv.",
+      },
+    ],
+    faqs: [
+      {
+        q: "Are the names and addresses real?",
+        a: "They are put together at random from word lists. A name or street can match a real one by chance, but the record does not describe a real person. Emails end in example.com, example.net or example.org, which are reserved and have no mailboxes.",
+      },
+      {
+        q: "How do I get the same data again?",
+        a: "Use a seed. Each result shows the seed that made it. Enter that number with the same data type and number of items, and you get the same data, including the dates.",
+      },
+      {
+        q: "Can I generate more than 100 records?",
+        a: "Not in one go. Generate several batches with different seeds, or use the open-source Faker library, which this tool is built on, in your own code.",
+      },
+      {
+        q: "Do the city, state and ZIP code match?",
+        a: "No. Each is chosen separately, so a ZIP code can belong to another state, and coordinates can be anywhere in the world. Do not use them to test address checking or maps.",
+      },
+      {
+        q: "Can I use the data in a commercial project?",
+        a: "Yes. It is made up, and we place no limits on how you use it.",
+      },
+      {
+        q: "Can it create names from other countries?",
+        a: "No. Names and addresses are in US English. For other languages, use the Faker library with the locale you need.",
+      },
+    ],
+  },
 };

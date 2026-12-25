@@ -93,7 +93,7 @@ export const tools: Tool[] = [
   {
     id: "color-tools",
     title: "Color Tools Suite",
-    description: "Color picker, converter, palette and gradient generator all in one place",
+    description: "Convert HEX, RGB, HSL and CMYK, check contrast and build palettes",
     icon: Palette,
     route: "/tools/color-tools",
     category: "generation",
@@ -120,7 +120,7 @@ export const tools: Tool[] = [
   {
     id: "fake-data-generator",
     title: "Fake Data Generator",
-    description: "Generate placeholder data including names, emails, addresses and JSON objects",
+    description: "Generate fake people, addresses, contacts and products as JSON or CSV",
     icon: Database,
     route: "/tools/fake-data-generator",
     category: "generation",

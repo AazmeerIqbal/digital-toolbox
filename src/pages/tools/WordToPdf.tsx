@@ -19,7 +19,10 @@ import { SEOHead } from "@/components/SEOHead";
 import { getSEOConfig } from "@/lib/seo-config";
 import { ToolExplanation } from "@/components/ToolExplanation";
 import { ToolGuide } from "@/components/ToolGuide";
+import { toolAnswers } from "@/data/tool-answers";
 import jsPDF from "jspdf";
+
+const answers = toolAnswers["word-to-pdf"];
 
 interface DocInfo {
   name: string;
@@ -48,27 +51,12 @@ export default function WordToPdf() {
 
   const renderDocx = useCallback(async (arrayBuffer: ArrayBuffer) => {
     if (!previewContainerRef.current) return;
-    const { renderAsync } = await import("docx-preview");
-    previewContainerRef.current.innerHTML = "";
-    // Styles go inside the container, so clearing innerHTML above also
-    // discards the previous document's stylesheet instead of accumulating
-    // one in <head> per render.
-    await renderAsync(arrayBuffer, previewContainerRef.current, previewContainerRef.current, {
-      className: "docx-preview",
-      ignoreWidth: false,
-      ignoreHeight: false,
-      ignoreFonts: false,
-      breakPages: true,
-      ignoreLastRenderedPageBreak: true,
-      experimental: false,
-      trimXmlDeclaration: true,
-      useBase64URL: true,
-      renderChanges: false,
-      renderHeaders: true,
-      renderFooters: true,
-      renderFootnotes: true,
-      renderEndnotes: true,
-    });
+    const { renderDocxPages } = await import("@/lib/tools/docx-pages");
+    // Laid out off screen, so it also works while the preview is hidden. The
+    // styles move with it, so clearing the container removes them as well.
+    const { host } = await renderDocxPages(arrayBuffer);
+    previewContainerRef.current.replaceChildren(...Array.from(host.childNodes));
+    host.remove();
   }, []);
 
   const processFile = useCallback(async (file: File) => {
@@ -123,62 +111,21 @@ export default function WordToPdf() {
     setExporting(true);
     setExportProgress(5);
 
-    // Off-screen container — absolutely positioned off-screen, no size constraints.
-    const offscreen = document.createElement("div");
-    offscreen.style.cssText =
-      "position:absolute;left:-99999px;top:0;background:#fff;z-index:-1;";
-    document.body.appendChild(offscreen);
+    let offscreen: HTMLElement | null = null;
 
     try {
-      const { renderAsync } = await import("docx-preview");
-
-      // Paged render — identical settings to the on-screen preview, so the
-      // PDF gets exactly the same pagination the user sees (and the same
-      // page count as Word).
-      // Same className as the preview so the export is styled by the same
-      // rules the user approved on screen, and scoped to the offscreen node
-      // so it is removed with it.
-      await renderAsync(doc.arrayBuffer, offscreen, offscreen, {
-        className: "docx-preview",
-        ignoreWidth: false,
-        ignoreHeight: false,
-        ignoreFonts: false,
-        breakPages: true,
-        ignoreLastRenderedPageBreak: true,
-        experimental: false,
-        trimXmlDeclaration: true,
-        useBase64URL: true,
-        renderChanges: false,
-        renderHeaders: true,
-        renderFooters: true,
-        renderFootnotes: true,
-        renderEndnotes: true,
-      });
+      // The same layout as the on-screen preview, so the PDF has the pages
+      // the user has just checked.
+      const { renderDocxPages } = await import("@/lib/tools/docx-pages");
+      const rendered = await renderDocxPages(doc.arrayBuffer);
+      offscreen = rendered.host;
+      const pages = rendered.pages;
+      if (pages.length === 0) throw new Error("No pages rendered");
 
       setExportProgress(15);
 
-      // One <section> per Word page
-      const pages = Array.from(offscreen.querySelectorAll<HTMLElement>("section"));
-      if (pages.length === 0) throw new Error("No pages rendered");
-
-      // Record the page size Word actually declared BEFORE un-clipping.
-      // The un-clipping below sets height:auto, which collapses a short
-      // page to its content height — so measuring afterwards made a
-      // five-line A4 document export as a 234pt-tall page.
-      const declared = pages.map((page) => ({
-        width: page.offsetWidth,
-        height: page.offsetHeight,
-      }));
-
-      // docx-preview clips each page to the exact Word page height with
-      // overflow:hidden. Its layout runs a few pixels taller than real Word,
-      // so content near the bottom of a page can poke out of boxes or get
-      // cut. Un-clip every page: let it grow to fit its content.
-      for (const page of pages) {
-        page.style.overflow = "visible";
-        page.style.height = "auto";
-        page.style.minHeight = "0";
-      }
+      // docx-preview clips each page. Let anything that pokes out show.
+      for (const page of pages) page.style.overflow = "visible";
 
       // html-to-image uses the browser's own renderer (SVG foreignObject),
       // so the capture is pixel-identical to the preview — unlike html2canvas
@@ -237,15 +184,10 @@ export default function WordToPdf() {
       for (let i = 0; i < pages.length; i++) {
         const page = pages[i];
 
-        const pageW = declared[i].width || page.offsetWidth;
-        // Never shorter than the page Word declared, but allow growth when
-        // the un-clipped content genuinely overflows it, which is the whole
-        // reason for un-clipping.
-        const pageH = Math.max(
-          declared[i].height,
-          page.offsetHeight,
-          page.scrollHeight,
-        );
+        const pageW = page.offsetWidth;
+        // The size set in Word. A page is only taller when it holds one
+        // block that cannot be cut, such as a table row longer than a page.
+        const pageH = page.offsetHeight;
         const ptW = pageW * CSS_PX_TO_PT;
         const ptH = pageH * CSS_PX_TO_PT;
         const orientation = ptW > ptH ? "landscape" : "portrait";
@@ -266,7 +208,6 @@ export default function WordToPdf() {
           skipFonts: true,
           style: {
             overflow: "visible",
-            height: "auto",
             margin: "0",
             boxShadow: "none",
           },
@@ -323,7 +264,7 @@ export default function WordToPdf() {
         variant: "destructive",
       });
     } finally {
-      document.body.removeChild(offscreen);
+      offscreen?.remove();
       setExporting(false);
       setExportProgress(0);
     }
@@ -375,8 +316,7 @@ export default function WordToPdf() {
               </h1>
             </div>
             <p className="text-muted-foreground text-lg max-w-2xl mx-auto">
-              Convert .docx files to PDF with colors, alignment, tables, and images fully
-              preserved. No upload — runs entirely in your browser.
+              {answers.summary}
             </p>
           </div>
 
@@ -408,7 +348,7 @@ export default function WordToPdf() {
                     <div className="flex flex-col items-center gap-4">
                       <Loader2 className="h-12 w-12 text-primary animate-spin" />
                       <p className="text-lg font-medium text-foreground">Rendering document…</p>
-                      <p className="text-sm text-muted-foreground">Preserving colors, fonts, and formatting</p>
+                      <p className="text-sm text-muted-foreground">Laying out the pages</p>
                     </div>
                   ) : (
                     <div className="flex flex-col items-center gap-4">
@@ -425,10 +365,10 @@ export default function WordToPdf() {
                       </div>
                       <div className="flex flex-wrap items-center justify-center gap-4 text-sm text-muted-foreground">
                         <span className="flex items-center gap-1">
-                          <CheckCircle className="h-4 w-4 text-green-500" /> Colors preserved
+                          <CheckCircle className="h-4 w-4 text-green-500" /> Headers & page numbers
                         </span>
                         <span className="flex items-center gap-1">
-                          <CheckCircle className="h-4 w-4 text-green-500" /> Alignment preserved
+                          <CheckCircle className="h-4 w-4 text-green-500" /> Letter, A4 & landscape
                         </span>
                         <span className="flex items-center gap-1">
                           <CheckCircle className="h-4 w-4 text-green-500" /> Tables & images
@@ -534,7 +474,7 @@ export default function WordToPdf() {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {[
                 { step: "1", title: "Upload .docx", desc: "Drag & drop or click to select your Word document" },
-                { step: "2", title: "Preview", desc: "See your document with full colors, fonts, and layout intact" },
+                { step: "2", title: "Preview", desc: "See the pages the PDF will contain and check the page breaks" },
                 { step: "3", title: "Download PDF", desc: "Click Download PDF — no print dialog, direct file save" },
               ].map((s) => (
                 <Card key={s.step} className="border-border/50 text-center">
@@ -552,39 +492,16 @@ export default function WordToPdf() {
 
           <ToolExplanation
             title="Word to PDF Converter"
-            description="Convert Microsoft Word documents (.docx) to PDF format with full fidelity — colors, fonts, alignment, tables, images, and headers all preserved exactly as they appear in Word. No file upload needed."
-            howToUse={[
-              "Click the upload area or drag and drop your .docx file",
-              "Wait while the document renders — you'll see it exactly as Word shows it",
-              "Review the preview to confirm colors, alignment, and layout look correct",
-              "Click 'Download PDF' — the file downloads directly, no dialogs",
-            ]}
+            description={answers.summary}
+            howToUse={answers.steps.map((s) => `${s.title}: ${s.text}`)}
             features={[
-              "Full color preservation — text colors, highlights, table cell shading",
-              "Exact alignment — centered, right-aligned, and justified text all preserved",
-              "Tables with borders, merged cells, and background colors",
-              "Images, headers, footers, and page breaks preserved",
-              "Direct PDF download — no print dialogs or popups",
-              "100% browser-based — your documents never leave your device",
+              "Pages in the size and direction set in Word, including US Letter and landscape",
+              "Headers, footers and page numbers on every page",
+              "Numbered and bulleted lists, tables, pictures and text colors",
+              "A preview of every page before you download",
+              "Your document is converted on your device and is not uploaded",
             ]}
-            faqs={[
-              {
-                question: "Does it support .doc files?",
-                answer: "Only .docx (modern Word format) is supported. For old .doc files, open them in Word or Google Docs and re-save as .docx first.",
-              },
-              {
-                question: "Will colors and formatting be preserved?",
-                answer: "Yes. This tool renders the full Word XML including text colors, cell shading, alignment, font sizes, and images — not just plain text.",
-              },
-              {
-                question: "Why does the download take a moment for large documents?",
-                answer: "The tool captures each page of your document as a high-resolution image and compiles them into a PDF. Larger documents with many pages or complex graphics take a few seconds to process.",
-              },
-              {
-                question: "Is my document safe?",
-                answer: "Absolutely. Your file never leaves your device. All conversion happens locally in your browser.",
-              },
-            ]}
+            faqs={answers.faqs.map((x) => ({ question: x.q, answer: x.a }))}
           />
 
           <ToolGuide id="word-to-pdf" />

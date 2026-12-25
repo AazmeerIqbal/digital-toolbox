@@ -104,6 +104,31 @@ export function hslToRgb({ h, s, l }: Hsl): Rgb {
   };
 }
 
+/**
+ * Read a colour typed as hex, rgb() or hsl(), or as three bare RGB numbers.
+ *
+ * The page is titled "RGB to HEX Converter" but only accepted hex, so typing
+ * an RGB value showed an error.
+ */
+export function parseColor(input: string): string | null {
+  const hex = normalizeHex(input);
+  if (hex) return hex;
+
+  const match =
+    /^(?:(rgb|hsl)a?\s*\()?\s*(\d+(?:\.\d+)?)(?:deg)?[\s,]+(\d+(?:\.\d+)?)(%?)[\s,]+(\d+(?:\.\d+)?)(%?)(?:\s*[,/]\s*[\d.]+%?)?\s*\)?$/i.exec(
+      input.trim(),
+    );
+  if (!match) return null;
+  const [, kind, a, b, bUnit, c, cUnit] = match;
+  const [x, y, z] = [a, b, c].map(Number);
+  if (kind?.toLowerCase() === "hsl") {
+    return x <= 360 && y <= 100 && z <= 100 ? hslToHex({ h: x, s: y, l: z }) : null;
+  }
+  // Percentages in rgb() mean something else, so do not guess.
+  if (bUnit || cUnit || [x, y, z].some((n) => n > 255)) return null;
+  return rgbToHex({ r: x, g: y, b: z });
+}
+
 export const hexToHsl = (hex: string): Hsl | null => {
   const rgb = hexToRgb(hex);
   return rgb ? rgbToHsl(rgb) : null;

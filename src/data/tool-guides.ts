@@ -28,7 +28,7 @@ export const toolGuides: Record<string, ToolGuideData> = {
       {
         heading: "Understanding .docx vs. .doc: Which Format Can Be Converted?",
         paragraphs: [
-          "Microsoft Word has used two fundamentally different file formats over its history. The older .doc format (used through Word 2003) is a binary format — a complex proprietary structure that only Microsoft fully understands. The newer .docx format (introduced with Word 2007) is actually a ZIP archive containing XML files, images, and other assets. This open structure is why browser-based converters can support .docx but not .doc.",
+          "Microsoft Word has used two fundamentally different file formats over its history. The older .doc format (used through Word 2003) is a binary format — a complex structure built around older versions of Word. The newer .docx format (introduced with Word 2007) is actually a ZIP archive containing XML files, images, and other assets. This open structure is why browser-based converters can support .docx but not .doc.",
           "If you have an old .doc file, the solution is straightforward: open it in Microsoft Word, Google Docs, or LibreOffice and save it as .docx. In Word, use File → Save As → Word Document (.docx). In Google Docs, upload the .doc file and it will automatically convert; then download it as .docx. This two-step process takes less than a minute and makes the file compatible with modern converters.",
           "It's worth noting that .docx files from newer versions of Word (2016, 2019, Microsoft 365) are structurally identical to those from Word 2007. The format has been stable for nearly two decades, which is why browser-based tools can reliably support it."
         ]
@@ -38,25 +38,25 @@ export const toolGuides: Record<string, ToolGuideData> = {
         paragraphs: [
           "This converter draws each page of your document in the browser, then saves each page as a high-resolution image inside the PDF. Fonts, colors, tables, headers, footers and pictures keep their place, and the PDF page matches the size and direction set in Word, so US Letter and landscape pages stay that way.",
           "The trade-off is that the text in the PDF cannot be selected, searched, copied or read aloud by a screen reader, and links cannot be clicked. That is fine for printing or for sending something to be looked at. If the recipient needs to search the document, or you are uploading a resume to a job site, use File → Save As → PDF in Word, or File → Download → PDF in Google Docs.",
-          "Some Word-specific features are also hard to draw in a browser. SmartArt diagrams, which are Word's proprietary flowchart/diagram feature, may not render correctly. Embedded charts from Excel are similarly complex. Word Art — the styled text effects — may fall back to plain text. Complex multi-column layouts and text boxes may reflow differently than they appear in Word.",
+          "Some Word-specific features are also hard to draw in a browser. SmartArt diagrams, which are Word's proprietary flowchart/diagram feature, may not render correctly. Embedded charts from Excel are similarly complex. Word Art — the styled text effects — may fall back to plain text. Text boxes may move. Footnotes are placed at the end of their section instead of at the foot of each page, and a table's heading row is not repeated when the table runs onto another page.",
           "For documents with heavy use of these advanced features, server-based converters (which run a full copy of LibreOffice) or desktop software like Adobe Acrobat produce better results. For letters, reports and forms, check the preview: what you see there is what the PDF will contain."
         ]
       },
       {
         heading: "When and Why to Convert Word to PDF",
         paragraphs: [
-          "The most common reason to convert Word to PDF is ensuring your document looks exactly as intended on the recipient's computer. If you send a recruiter your resume as a .docx file, there's a real risk it will look different on their machine — especially if they're using a different version of Word, Google Docs, or LibreOffice. Converting to PDF before sending eliminates this risk completely.",
+          "The most common reason to convert Word to PDF is ensuring your document looks exactly as intended on the recipient's computer. If you send a recruiter your resume as a .docx file, there's a real risk it will look different on their machine — especially if they're using a different version of Word, Google Docs, or LibreOffice. A PDF looks the same on both. For a resume, export it from Word or Google Docs so that hiring software can read the text.",
           "PDF also provides a degree of content protection. While PDF files can be copied from, they're not as easily edited as Word files. For contracts, invoices, certificates, and official documents, PDF signals finality — this document is complete and not meant for further editing. Some organizations require PDF submissions specifically because they want an uneditable record.",
-          "For digital signatures, PDF is the industry standard. Adobe Sign, DocuSign, and every e-signature platform works with PDFs. If you need to sign or collect signatures on a document, converting to PDF first is an essential step.",
-          "Academic institutions almost universally require PDF submissions for papers and theses. The main reason is archival reliability — a PDF submitted today will still render correctly in 20 years, while a .docx file might not open correctly in future software."
+          "PDF is also the usual format for electronic signatures. Services such as Adobe Acrobat Sign and DocuSign accept it, so converting first is a sensible step when a document has to be signed.",
+          "Many universities and journals ask for papers and theses as PDFs, because the layout stays fixed. Check whether they need searchable text. If they do, export the PDF from your word processor."
         ]
       },
       {
         heading: "Getting the Best Quality Output",
         paragraphs: [
           "The converter uses the fonts installed on your device. If a document uses a font you do not have, the browser substitutes another one, and line and page breaks can move. Opening the preview on the computer where the document was written gives the closest match.",
-          "Page breaks deserve a second look. Browsers lay out text slightly differently from Word, so a paragraph that just fits at the bottom of a page in Word may not fit here. Insert a page break in Word where a new page matters, instead of pressing Enter until the text moves down.",
-          "Images embedded in Word documents are included in the .docx ZIP archive and will be extracted and included during conversion. However, very large images may be scaled or quality-reduced depending on the converter. If image quality is critical, verify the preview before downloading."
+          "Page breaks deserve a second look. The converter fills each page to the size set in Word, then carries on to the next, splitting long paragraphs between lines and tables between rows. Browsers lay out text slightly differently from Word, so a paragraph that just fits at the bottom of a page in Word may not fit here. Insert a page break in Word where a new page matters, instead of pressing Enter until the text moves down.",
+          "Pages are drawn at about 190 dots per inch and saved as high-quality JPEG images. That is clear on screen and for everyday printing. For professional print work, export the PDF from Word instead."
         ]
       }
     ],
@@ -64,12 +64,12 @@ export const toolGuides: Record<string, ToolGuideData> = {
       "Always preview the converted document before downloading the PDF — this lets you spot any formatting issues before sharing",
       "Convert on the computer where the document was written, so the same fonts are available",
       "If your file is a .doc (old format), open it in Google Docs first and download as .docx — conversion will then work perfectly",
-      "For documents with complex layouts, try Google Docs' built-in 'Download as PDF' option as an alternative — it uses the same rendering engine as Chrome",
-      "Keep the font choice simple (Arial, Times New Roman, Calibri) to ensure text renders correctly across all PDF readers"
+      "For documents with complex layouts, or when the text must stay searchable, use the PDF export in Word or Google Docs",
+      "Use common fonts such as Arial or Times New Roman, so the browser does not have to substitute another one"
     ],
     mistakes: [
       "Sending .docx files when the recipient might not have Word — always convert to PDF when sharing final documents",
-      "Ignoring conversion warnings — yellow warning messages indicate formatting elements that may not have converted perfectly",
+      "Using this kind of PDF for a job application — the text is part of a picture, so hiring software cannot read it",
       "Uploading sensitive documents to unknown online converters that store files on their servers — use browser-based tools that process locally",
       "Trying to convert .doc files directly — these old binary format files require an extra conversion step to .docx first",
       "Not checking the preview — what looks perfect in Word sometimes needs a tweak after conversion, and reviewing before download saves confusion"
@@ -184,7 +184,7 @@ export const toolGuides: Record<string, ToolGuideData> = {
 
   "pdf-tools": {
     headline: "The Complete Guide to PDF Management: Merge, Split, Compress, and More",
-    intro: "PDF files are the backbone of professional document exchange, but they can feel like locked boxes — difficult to modify, split, or reorganize once created. Modern browser-based PDF tools have changed this completely. You can now merge dozens of PDFs, extract specific pages, compact text-heavy files, and copy out embedded text without installing any software. This guide covers every major PDF operation in depth.",
+    intro: "PDF files are the backbone of professional document exchange, but they can feel like locked boxes — difficult to modify, split, or reorganize once created. Modern browser-based PDF tools have changed this completely. You can merge PDFs, extract specific pages, compact text-heavy files, and copy out embedded text without installing any software. This guide explains what each operation does to your file.",
     sections: [
       {
         heading: "Understanding the PDF Format",
@@ -197,8 +197,8 @@ export const toolGuides: Record<string, ToolGuideData> = {
         heading: "Merging PDFs: When and How",
         paragraphs: [
           "Merging PDFs combines multiple separate files into one continuous document. This is one of the most common PDF operations, particularly useful when you have scanned a multi-page document as individual pages, received separate PDFs from different sources that belong together, need to assemble a complete report from multiple component documents, or want to compile multiple invoices into a single attachment.",
-          "When merging PDFs, the order of files matters enormously. Most merge tools add files in the order you select or upload them, so organize your files carefully before beginning. It is worth renaming files numerically (01_cover.pdf, 02_chapter.pdf) if you plan to merge many files. After merging, always open the output file and verify that page order is correct and that every page rendered properly — some PDFs with non-standard fonts or complex graphics can corrupt when merged with incompatible files.",
-          "File size after merging is simply the sum of the component files plus a small overhead. If the merged result is too large, compress it after merging rather than before — compressing individual components and then merging adds unnecessary steps."
+          "When merging PDFs, the order of files matters enormously. This tool joins files in the order shown in the list, and the list cannot be rearranged, so add them in the right order. Renaming files with numbers (01_cover.pdf, 02_chapter.pdf) helps when you select many at once. After merging, always open the output file and verify that page order is correct and that every page rendered properly — some PDFs with non-standard fonts or complex graphics can corrupt when merged with incompatible files.",
+          "The merged file is usually about as large as its parts added together. If the merged result is too large, compress it after merging rather than before — compressing individual components and then merging adds unnecessary steps."
         ]
       },
       {
@@ -455,7 +455,7 @@ export const toolGuides: Record<string, ToolGuideData> = {
         heading: "Understanding Color Formats: HEX, RGB, and HSL",
         paragraphs: [
           "HEX (hexadecimal) notation represents each color channel as a two-digit hexadecimal number: #RRGGBB. Hexadecimal uses digits 0-9 and letters A-F, giving 16 values per digit — so each two-character pair can represent 16 × 16 = 256 values (0–255), matching the RGB range exactly. #FF0000 is pure red (FF=255 in decimal for red, 00=0 for green, 00=0 for blue). HEX is compact, universally recognized, and the standard for storing and sharing specific color values.",
-          "HSL (Hue, Saturation, Lightness) represents color in terms that match human perception. Hue is the actual color on the color wheel, expressed in degrees from 0 to 360 (0°=red, 120°=green, 240°=blue). Saturation is how vivid the color is — 100% is a pure, vibrant color, 0% is a neutral gray. Lightness is how light or dark — 0% is black, 100% is white, 50% is the full color. HSL is the most useful format for programmatically generating palettes: to create five shades of a color, keep Hue and Saturation constant and vary Lightness from 20% to 80%.",
+          "HSL (Hue, Saturation, Lightness) describes color in terms that are easier to reason about than three RGB numbers. Hue is the actual color on the color wheel, expressed in degrees from 0 to 360 (0°=red, 120°=green, 240°=blue). Saturation is how vivid the color is — 100% is a pure, vibrant color, 0% is a neutral gray. Lightness is how light or dark — 0% is black, 100% is white, 50% is the full color. HSL is the most useful format for programmatically generating palettes: to create five shades of a color, keep Hue and Saturation constant and vary Lightness from 20% to 80%.",
           "RGBA and HSLA add a fourth Alpha channel (0 = fully transparent, 1 = fully opaque) to enable semi-transparent colors. rgba(0, 0, 0, 0.5) is a 50% transparent black — commonly used for overlays, shadows, and hover effects. The alpha channel in RGBA is expressed as a decimal (0.0–1.0), not a percentage or 0–255 value."
         ]
       },
@@ -470,15 +470,15 @@ export const toolGuides: Record<string, ToolGuideData> = {
       {
         heading: "Accessibility and Color Contrast",
         paragraphs: [
-          "The Web Content Accessibility Guidelines (WCAG) specify minimum contrast ratios between text and background colors to ensure readability for users with low vision or color blindness. For normal text, the minimum contrast ratio is 4.5:1 (AA standard) or 7:1 (AAA standard). For large text (18pt+ or 14pt bold), the minimum is 3:1. These ratios are not guidelines — they are legally required in many countries for government and commercial websites.",
-          "Approximately 8% of men and 0.5% of women have some form of color vision deficiency, most commonly red-green color blindness. Never use color alone to convey information — always pair it with another indicator like an icon, label, or pattern. Red and green status indicators look identical to colorblind users; add a clear text label or icon to distinguish them."
+          "The Web Content Accessibility Guidelines (WCAG) specify minimum contrast ratios between text and background colors to ensure readability for users with low vision or color blindness. For normal text, the minimum contrast ratio is 4.5:1 (AA standard) or 7:1 (AAA standard). For large text (18pt+ or 14pt bold), the minimum is 3:1. Accessibility laws in many countries refer to these guidelines, especially for government websites, so check the rules that apply to yours.",
+          "Approximately 8% of men and 0.5% of women have some form of color vision deficiency, most commonly red-green color blindness. Never use color alone to convey information — always pair it with another indicator like an icon, label, or pattern. Red and green status indicators can look alike to people with red-green color blindness; add a clear text label or icon to distinguish them."
         ]
       }
     ],
     tips: [
       "Use HSL to create consistent tint/shade scales for your design system: pick your brand color, then generate 5-9 shades by varying lightness from 95% (near-white) to 10% (near-black).",
-      "For dark mode, don't simply invert your light mode colors — pure black (#000000) with pure white text causes eye strain. Use dark gray (~#121212) for backgrounds and slightly off-white (#e8e8e8) for text.",
-      "Check contrast ratios using tools like the WCAG color contrast checker before finalizing any text/background combination — many visually appealing combinations fail accessibility standards.",
+      "For dark mode, don't simply invert your light mode colors — many people find pure white text on pure black (#000000) tiring to read. Use dark gray (~#121212) for backgrounds and slightly off-white (#e8e8e8) for text.",
+      "Use the Contrast Checker on this page before finalizing any text/background combination — many visually appealing combinations fail accessibility standards.",
       "When choosing a brand color, test it on both white and dark backgrounds, in small sizes (favicon, social profile picture), and at the opacity levels you'll use for overlays.",
       "The 60-30-10 rule: 60% of your UI should be your dominant neutral color, 30% your secondary color, and 10% your accent color. This ratio creates visual hierarchy without overwhelm."
     ],
@@ -594,37 +594,37 @@ export const toolGuides: Record<string, ToolGuideData> = {
 
   "fake-data-generator": {
     headline: "The Complete Guide to Fake Data Generation for Developers and Testers",
-    intro: "Every software project reaches a moment where the developers need data — realistic, structured, varied data to populate interfaces, test database performance, demonstrate features to clients, or validate business logic. The instinctive but problematic solution is to use real user data from production. This approach introduces legal liability, security risk, and ethical violations that far outweigh the convenience. Synthetic data generation — creating fake data that structurally mirrors real data without containing any real personal information — has become the professional standard for software development and quality assurance.",
+    intro: "Every software project reaches a moment where the developers need data — realistic, structured, varied data to populate interfaces, test database performance, demonstrate features to clients, or validate business logic. The instinctive but problematic solution is to use real user data from production. This approach introduces legal liability, security risk, and ethical violations that far outweigh the convenience. Synthetic data generation — creating fake data that structurally mirrors real data without containing any real personal information — avoids all three.",
     sections: [
       {
         heading: "Why Real Data in Development Is Dangerous",
         paragraphs: [
-          "Using production data in development and staging environments is one of the most common sources of regulatory violations and data breaches. Development environments have fundamentally different security postures than production: they are accessed by more people (including contractors, junior developers, and external testers), they often lack production-grade encryption, they may be backed up to less secure storage, and they are more likely to be misconfigured or temporarily exposed. When production data is copied into such an environment, every security gap in that environment becomes a gap protecting real user data.",
-          "The legal consequences are severe. The General Data Protection Regulation (GDPR) in the European Union requires that personal data be processed only for specified, legitimate purposes under appropriate safeguards. Copying production user data to a development environment — where it may be accessed by developers for debugging, logged for analysis, or included in error reports — almost certainly violates these requirements. GDPR violations can result in fines up to 4% of global annual revenue or €20 million, whichever is higher. The California Consumer Privacy Act (CCPA) imposes similar requirements.",
-          "Beyond compliance, there is a practical security argument. A breach of a development database containing anonymized or synthetic data has zero impact on users. A breach of a development database containing real names, email addresses, payment information, and health records can result in millions of dollars in damages, notification costs, regulatory fines, and reputational harm. The risk/benefit calculation is straightforward: never use real data where synthetic data will serve."
+          "Copying production data into development and staging environments puts it at risk. These environments are usually less protected than production: they are accessed by more people (including contractors, junior developers, and external testers), they often lack production-grade encryption, they may be backed up to less secure storage, and they are more likely to be misconfigured or temporarily exposed. When production data is copied into such an environment, every security gap in that environment becomes a gap protecting real user data.",
+          "The legal consequences are severe. The General Data Protection Regulation (GDPR) in the European Union requires that personal data be processed only for specified, legitimate purposes under appropriate safeguards. Copying production user data to a development environment — where it may be accessed by developers for debugging, logged for analysis, or included in error reports — can breach these requirements. GDPR violations can result in fines up to 4% of global annual revenue or €20 million, whichever is higher. Other privacy laws, such as the California Consumer Privacy Act (CCPA), also limit how personal data may be used.",
+          "Beyond compliance, there is a practical security argument. A breach of a development database containing only synthetic data exposes no real user. A breach of a development database containing real names, email addresses, payment information, and health records can lead to notification costs, fines and lost trust. The risk/benefit calculation is straightforward: never use real data where synthetic data will serve."
         ]
       },
       {
         heading: "What Makes Fake Data 'Good'",
         paragraphs: [
           "Good synthetic data is not random strings. A random string in a Name field ('xk3mQ92j') does not reveal format validation bugs, UI truncation issues, or font rendering problems that a realistic name like 'Bartholomew Pennington-Clarke' would expose. Good fake data must be semantically valid: names that look like names, email addresses with valid formats, phone numbers in correct regional formats, dates within plausible ranges, addresses in real geographic formats.",
-          "Good fake data is also varied. If all generated users have similar name lengths, you miss UI bugs that appear only with very short names (like 'Xi Li') or very long names (like 'Maximilian von Hohenzollern-Sigmaringen'). If all generated phone numbers follow the same format, you miss validation logic bugs. A thorough fake data generator produces realistic variation across edge cases.",
-          "Referential integrity is another requirement for database testing. If you generate 1,000 fake users and 500 fake orders, the orders must reference valid user IDs. Generated data that violates foreign key constraints will prevent loading it into a relational database at all. Good data generators maintain these relationships, creating consistent datasets rather than isolated rows."
+          "Good fake data is also varied. If all generated users have similar name lengths, you miss UI bugs that appear only with very short names (like 'Xi Li') or very long names (like 'Maximilian von Hohenzollern-Sigmaringen'). If all generated phone numbers follow the same format, you miss validation logic bugs. Random data covers ordinary variety, but add the extreme cases by hand.",
+          "Referential integrity is another requirement for database testing. If you generate 1,000 fake users and 500 fake orders, the orders must reference valid user IDs. Generated data that violates foreign key constraints will prevent loading it into a relational database at all. This tool creates separate records and does not link them, so add those references in your own seed script."
         ]
       },
       {
         heading: "Types of Fake Data and Their Uses",
         paragraphs: [
-          "Personal information — names, addresses, phone numbers, email addresses, and dates of birth — is the most commonly needed category and the most sensitive to generate correctly. Names should reflect the demographic of the target market (primarily English names for a US-focused product, a mix of international names for a global product). Email addresses should follow the standard username@domain.extension format and use obvious non-real domains (example.com, test.org).",
-          "Financial data generation requires particular care. Credit card numbers should use the Luhn algorithm structure (same prefix and checksum pattern as real cards) so that your validation logic can be tested, but should clearly not be real cards. Using real credit card numbers in any form in development systems is a PCI-DSS violation. Generated IBAN numbers, bank account numbers, and routing numbers should follow their respective country's format specifications for testing financial systems.",
+          "Personal information — names, addresses, phone numbers, email addresses, and dates of birth — is the most commonly needed category and the most sensitive to generate correctly. Names should reflect the demographic of the target market (primarily English names for a US-focused product, a mix of international names for a global product). Email addresses should follow the standard username@domain.extension format and use domains reserved for the purpose (example.com, example.net, example.org), as this tool does. Do not make up a domain: test.org, for instance, is a real one.",
+          "This tool does not create payment data, which requires particular care. Credit card numbers should use the Luhn algorithm structure so that your validation logic can be tested. The safest choice is the list of test card numbers your payment provider publishes. The card industry's security standard, PCI DSS, does not allow live card numbers to be used for testing in development systems. Generated IBAN numbers, bank account numbers, and routing numbers should follow their respective country's format specifications for testing financial systems.",
           "For development and API testing, structured data types — UUIDs, hashes (SHA-256, MD5), JWT tokens, IP addresses, MAC addresses, and URL formats — need to be generated in exact specification-compliant formats. A UUID that's one character off will fail format validation in strongly-typed systems, defeating the purpose of the test data."
         ]
       }
     ],
     tips: [
-      "Use realistic but obviously fake domains for generated email addresses (user@example.com, user@test.org) — these domains are reserved for documentation and testing and will never resolve to real mail servers.",
-      "For internationalization testing, generate a mix of names from different regions to expose UI issues with non-ASCII characters (umlauts, accents, Chinese/Japanese/Korean characters, right-to-left scripts).",
-      "Seed your random number generator with a fixed value when generating test data that needs to be reproducible across team members and CI/CD runs.",
+      "Use realistic but obviously fake domains for generated email addresses (user@example.com, user@example.org) — these are reserved for documentation and testing, so no message can reach a real person.",
+      "For internationalization testing, add names from different regions, which this tool does not create, to expose UI issues with non-ASCII characters (umlauts, accents, Chinese/Japanese/Korean characters, right-to-left scripts).",
+      "Enter a fixed number in the Seed box when generating test data that needs to be reproducible across team members and CI/CD runs.",
       "Generate a small, carefully designed dataset for unit tests (where you need to assert specific values) and a large randomly generated dataset for performance and load tests.",
       "Document your test data generation approach — which generator you used, what seed, what parameters — so your team can recreate it and understand it."
     ],

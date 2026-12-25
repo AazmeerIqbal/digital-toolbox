@@ -132,5 +132,9 @@ test.describe("PDF Tools — extract images", () => {
     // The same logo on both pages must be listed once, not twice.
     const thumbs = page.locator('img[src^="blob:"]');
     await expect(thumbs).toHaveCount(1);
+
+    const download = page.waitForEvent("download");
+    await thumbs.first().click();
+    expect((await download).suggestedFilename()).toBe("with-image-page-1-image-1.png");
   });
 });

@@ -38,6 +38,9 @@ import { MAX_CANVAS_PIXELS } from "@/lib/tools/image";
 import { describePages, parsePageRange } from "@/lib/tools/page-range";
 import { useToast } from "@/hooks/use-toast";
 import { ToolLayout } from "@/components/ToolLayout";
+import { toolAnswers } from "@/data/tool-answers";
+
+const answers = toolAnswers["pdf-tools"];
 
 /**
  * Load pdf.js with a worker bundled from the SAME installed version.
@@ -91,9 +94,10 @@ async function pdfImageToPngBlob(img: unknown): Promise<Blob | null> {
   } else if (record.data) {
     const src = record.data;
     const out = ctx.createImageData(width, height);
-    // kind: 1 = grayscale 1bpp (already expanded by pdf.js to 1 byte/px),
-    // 2 = RGB 24bpp, 3 = RGBA 32bpp.
+    // kind: 1 = black and white, 8 pixels to a byte with each row padded to
+    // a whole byte; 2 = RGB 24bpp; 3 = RGBA 32bpp.
     const kind = record.kind ?? 2;
+    const rowBytes = (width + 7) >> 3;
     for (let i = 0, p = 0; p < width * height; p++) {
       if (kind === 3) {
         out.data[p * 4] = src[i++];
@@ -101,7 +105,9 @@ async function pdfImageToPngBlob(img: unknown): Promise<Blob | null> {
         out.data[p * 4 + 2] = src[i++];
         out.data[p * 4 + 3] = src[i++];
       } else if (kind === 1) {
-        const v = src[i++];
+        const x = p % width;
+        const byte = src[Math.floor(p / width) * rowBytes + (x >> 3)];
+        const v = byte & (128 >> (x & 7)) ? 255 : 0;
         out.data[p * 4] = out.data[p * 4 + 1] = out.data[p * 4 + 2] = v;
         out.data[p * 4 + 3] = 255;
       } else {
@@ -366,12 +372,7 @@ export default function PdfTools() {
       }
 
       downloadBlob(bytes, "compressed.pdf");
-
-      if (bytes.length >= original.size) {
-        toast({ title: "Done", description: "PDF already optimised — no further structural compression possible." });
-      } else {
-        toast({ title: "Done", description: `Compressed by ${pct}% (${(savedBytes / 1024).toFixed(0)} KB saved)` });
-      }
+      toast({ title: "Done", description: `Compressed by ${pct}% (${(savedBytes / 1024).toFixed(0)} KB saved)` });
     } catch (err) {
       console.error(err);
       toast({
@@ -492,6 +493,7 @@ export default function PdfTools() {
 
       const found: ExtractedImage[] = [];
       const seen = new Set<string>();
+      const base = files[0].name.replace(/\.pdf$/i, "");
 
       for (let pageNum = 1; pageNum <= pdfDoc.numPages; pageNum++) {
         const page = await pdfDoc.getPage(pageNum);
@@ -513,6 +515,7 @@ export default function PdfTools() {
         for (let i = 0; i < ops.fnArray.length; i++) {
           if (
             ops.fnArray[i] !== OPS.paintImageXObject &&
+            ops.fnArray[i] !== OPS.paintImageXObjectRepeat &&
             ops.fnArray[i] !== OPS.paintInlineImageXObject
           ) {
             continue;
@@ -534,7 +537,11 @@ export default function PdfTools() {
               ? await Promise.race([
                   new Promise<unknown>((res) => {
                     try {
-                      page.objs.get(name, res);
+                      // pdf.js moves a picture used on several pages to a
+                      // shared store, marked "g_". Asking the page for it
+                      // never answered and cost three seconds a time.
+                      const store = name.startsWith("g_") ? page.commonObjs : page.objs;
+                      store.get(name, res);
                     } catch {
                       res(null);
                     }
@@ -545,12 +552,19 @@ export default function PdfTools() {
             const blob = await pdfImageToPngBlob(img);
             if (!blob) continue;
 
+            // The same picture has a new name on each page it is used on.
+            const digest = new Uint8Array(
+              await crypto.subtle.digest("SHA-256", await blob.arrayBuffer()),
+            ).join();
+            if (seen.has(digest)) continue;
+            seen.add(digest);
+
             found.push({
               dataUrl: URL.createObjectURL(blob),
               format: "PNG",
               width: (img as { width?: number }).width ?? 0,
               height: (img as { height?: number }).height ?? 0,
-              name: name ?? `inline-${pageNum}-${i}`,
+              name: `${base}-page-${pageNum}-image-${found.length + 1}.png`,
               page: pageNum,
             });
           } catch {
@@ -594,8 +608,12 @@ export default function PdfTools() {
     a.click();
   };
 
-  const downloadAllImages = () => {
-    extractedImages.forEach((img) => downloadImage(img));
+  const downloadAllImages = async () => {
+    for (const img of extractedImages) {
+      downloadImage(img);
+      // Browsers drop downloads that arrive in one burst.
+      await new Promise((r) => setTimeout(r, 250));
+    }
   };
 
   // ─── Tool definitions ─────────────────────────────────────────────────────────
@@ -603,8 +621,8 @@ export default function PdfTools() {
   const tools = [
     { id: "merge", title: "Merge PDFs", icon: Merge, description: "Combine multiple PDFs into one", action: mergePdfs, minFiles: 2 },
     { id: "split", title: "Split PDF", icon: Split, description: "Split pages into separate files", action: splitPdf, minFiles: 1, maxFiles: 1 },
-    { id: "rotate", title: "Rotate PDF", icon: RotateCw, description: "Rotate all pages by any angle", action: rotatePdf, minFiles: 1, maxFiles: 1 },
-    { id: "compress", title: "Compress PDF", icon: Minimize2, description: "Reduce PDF file size", action: compressPdf, minFiles: 1, maxFiles: 1 },
+    { id: "rotate", title: "Rotate PDF", icon: RotateCw, description: "Turn all pages by 90°, 180° or 270°", action: rotatePdf, minFiles: 1, maxFiles: 1 },
+    { id: "compress", title: "Compress PDF", icon: Minimize2, description: "Pack the file more tightly, without touching pictures", action: compressPdf, minFiles: 1, maxFiles: 1 },
     { id: "extract-text", title: "Extract Text", icon: FileX, description: "Pull all text content from PDF", action: extractText, minFiles: 1, maxFiles: 1 },
     { id: "extract-images", title: "Extract Images", icon: ImageIcon, description: "Download embedded images", action: extractImages, minFiles: 1, maxFiles: 1 },
   ];
@@ -626,7 +644,7 @@ export default function PdfTools() {
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }} className="max-w-5xl mx-auto">
             <div className="text-center mb-8">
               <h1 className="text-4xl font-bold text-foreground mb-3">PDF Tools Suite</h1>
-              <p className="text-lg text-muted-foreground">Merge, Split, Rotate, Compress, Extract — all in your browser</p>
+              <p className="text-base md:text-lg text-muted-foreground">{answers.summary}</p>
             </div>
 
             {/* Tool selector */}
@@ -716,7 +734,7 @@ export default function PdfTools() {
               <Card className="mb-4">
                 <CardContent className="pt-4 pb-4">
                   <p className="text-sm text-muted-foreground">
-                    Compression strips metadata and optimises object streams using pdf-lib. For PDFs with large embedded images, the reduction may be modest — the biggest gains come from PDFs with redundant metadata or unoptimised structure.
+                    This packs the internal parts of the PDF more tightly and leaves text and pictures unchanged. Text PDFs can shrink a lot; PDFs made of photos or scans hardly change.
                   </p>
                 </CardContent>
               </Card>
@@ -859,29 +877,18 @@ export default function PdfTools() {
 
             <ToolExplanation
               title="PDF Tools Suite"
-              description="Toolzaply's PDF Tools Suite runs entirely in your browser — your files are never uploaded to any server. Merge multiple PDFs into one, split pages out, rotate mis-oriented scans, compress for email, extract real text content, or pull embedded images directly from any PDF document."
-              howToUse={[
-                "Click one of the six tool tabs (Merge, Split, Rotate, Compress, Extract Text, Extract Images) to select your operation.",
-                "Drag & drop your PDF file(s) into the upload area, or click to browse.",
-                "For Merge: upload 2 or more PDFs. For all other tools: upload exactly 1 PDF.",
-                "Configure any tool-specific options (rotation angle, page range, etc.) that appear below the tool tabs.",
-                "Click the action button. Your processed file downloads automatically.",
-              ]}
+              description={answers.summary}
+              howToUse={answers.steps.map((s) => `${s.title}: ${s.text}`)}
               features={[
-                "Merge: combine unlimited PDFs preserving page order.",
-                "Split: extract all pages or a custom range (e.g. '1-3, 5, 7-9') as individual files.",
-                "Rotate: rotate all pages by 90°, 180°, or 270° — respects existing page rotation.",
-                "Compress: strips metadata and optimises object streams to reduce file size.",
-                "Extract Text: uses pdfjs-dist to accurately read all selectable text, page by page.",
-                "Extract Images: finds and downloads JPEG, JPEG2000, and raw pixel images embedded in the PDF.",
-                "100% client-side — nothing leaves your device.",
+                "Merge: join two or more PDFs in the order you add them.",
+                "Split: save every page, or a range such as 1-3, 5, 7-9, as separate files.",
+                "Rotate: turn all pages by 90°, 180° or 270°.",
+                "Compress: pack the file more tightly without changing text or pictures.",
+                "Extract Text: read the selectable text, page by page, and save it as a .txt file.",
+                "Extract Images: save the pictures inside a PDF as PNG files.",
               ]}
-              faqs={[
-                { question: "Why does my PDF produce no extracted text?", answer: "Scanned PDFs contain images of text, not actual text characters. Only PDFs with selectable text (created digitally, not scanned) will yield results from Extract Text." },
-                { question: "What image formats can be extracted?", answer: "JPEG (DCTDecode), JPEG2000 (JPXDecode), and raw/FlateDecode pixel data are supported. Vector graphics (SVG/paths drawn in PDF) are not raster images and cannot be extracted." },
-                { question: "Why is the compressed file the same size or larger?", answer: "pdf-lib's compression works on PDF structure (metadata, object streams). If the PDF was already structurally optimised, or its size is mostly large images, structural compression has little effect." },
-                { question: "Are my files uploaded anywhere?", answer: "No. All processing uses JavaScript running locally in your tab. Your PDFs never leave your device." },
-              ]}            />
+              faqs={answers.faqs.map((x) => ({ question: x.q, answer: x.a }))}
+            />
 
             <ToolGuide id="pdf-tools" />
           </motion.div>

@@ -116,9 +116,9 @@ export const seoConfigs: Record<string, SEOConfig> = {
   },
 
   "word-to-pdf": {
-    title: "Word to PDF Converter — Free, 100% Private, No Upload | Toolzaply",
+    title: "Word to PDF Converter — Free DOCX to PDF, No Upload",
     description:
-      "Convert Word documents (.docx) to PDF instantly in your browser without uploading to any server. 100% private local processing, preserves formatting, zero registration.",
+      "Convert a Word .docx to PDF free in your browser. Preview every page before you download. No sign-up, and your document is not uploaded.",
     keywords: [
       "convert docx to pdf without uploading",
       "word to pdf no upload",
@@ -133,45 +133,21 @@ export const seoConfigs: Record<string, SEOConfig> = {
       "docx pdf converter no registration",
       "local data processing word to pdf",
     ],
-    ogTitle: "Word to PDF Converter — Free, 100% Private, No Upload",
+    ogTitle: "Word to PDF Converter — Free DOCX to PDF, No Upload",
     ogDescription:
-      "Convert .docx files to PDF in seconds without uploading to any cloud server. Your files stay on your device. Free, instant download.",
+      "Convert .docx files to PDF and preview every page first. Your document stays on your device. Free, no sign-up.",
     ogImage: siteConfig.ogImage,
     canonical: `${siteConfig.url}/tools/word-to-pdf`,
     structuredData: [
       softwareApp(
         "Word to PDF Converter",
-        "Convert Microsoft Word .docx documents to PDF format directly in your browser without uploading files to any server.",
+        "Convert Microsoft Word .docx documents to PDF directly in your browser without uploading files to any server.",
         "/tools/word-to-pdf",
         "UtilitiesApplication",
-        [
-          "DOCX to PDF conversion",
-          "Document preview",
-          "Formatting preserved",
-          "100% browser-based local processing",
-          "No file upload to server",
-          "No registration required",
-        ]
+        ["DOCX to PDF conversion", "Preview of every page", "Keeps A4, US Letter and landscape page sizes", "Headers, footers and page numbers", "No file upload to server", "No registration required"]
       ),
       breadcrumb("Word to PDF Converter", "/tools/word-to-pdf"),
-      faqSchema([
-        {
-          q: "How can I convert Word to PDF without uploading my document to a server?",
-          a: "Toolzaply runs DOCX to PDF conversion entirely in your browser using client-side JavaScript. Your document is processed in local memory on your device and is never uploaded across the internet.",
-        },
-        {
-          q: "Can I convert .docx files to PDF on mobile or tablet?",
-          a: "Yes. Toolzaply's Word to PDF tool works directly on mobile browsers (Safari, Chrome, Firefox) on iOS and Android without installing any app.",
-        },
-        {
-          q: "Does it preserve fonts, tables, and headings?",
-          a: "Yes — headings, bold/italic formatting, paragraphs, lists, and tables are preserved in the generated PDF.",
-        },
-        {
-          q: "Is there a limit on how many Word documents I can convert?",
-          a: "No. You can convert unlimited documents for free without subscriptions, account sign-ups, or daily caps.",
-        },
-      ]),
+      faqSchema(toolAnswers["word-to-pdf"].faqs),
     ],
   },
 
@@ -221,9 +197,9 @@ export const seoConfigs: Record<string, SEOConfig> = {
   },
 
   "pdf-tools": {
-    title: "Free PDF Tools — Merge, Split & Compress PDF Locally | Toolzaply",
+    title: "PDF Tools — Merge, Split, Rotate & Compress PDFs Free",
     description:
-      "All-in-one free browser PDF tools: merge multiple PDFs into one, split pages, rotate documents, compress file size, and extract text — 100% private.",
+      "Merge PDFs into one, split out pages, rotate, compress, or extract text and images. Free, no sign-up, and your files are not uploaded.",
     keywords: [
       "merge pdf files locally in browser",
       "split pdf no upload private",
@@ -234,53 +210,27 @@ export const seoConfigs: Record<string, SEOConfig> = {
       "compress pdf online free",
       "combine pdf files free",
       "pdf tools free",
-      "pdf editor online free",
       "extract text from pdf",
       "reduce pdf file size online",
       "merge pdf without adobe",
       "pdf splitter online",
-      "compress pdf without losing quality",
       "online pdf tools no registration",
     ],
-    ogTitle: "Free PDF Tools — Merge, Split, Compress, Rotate PDFs Online",
+    ogTitle: "PDF Tools — Merge, Split, Rotate & Compress PDFs Free",
     ogDescription:
-      "Complete PDF toolkit: merge, split, rotate, compress and extract text from PDFs. Free, no sign-up, no software to install.",
+      "Merge, split, rotate and compress PDFs, or extract their text and images. Free, no sign-up, nothing to install.",
     ogImage: siteConfig.ogImage,
     canonical: `${siteConfig.url}/tools/pdf-tools`,
     structuredData: [
       softwareApp(
         "PDF Tools Suite",
-        "Complete free online PDF tools: merge PDFs, split PDF pages, rotate PDFs, compress PDF file size, and extract text — all in your browser.",
+        "Free online PDF tools: merge, split, rotate and compress PDFs, and extract text and images, all in your browser.",
         "/tools/pdf-tools",
         "UtilityApplication",
-        [
-          "Merge PDF files",
-          "Split PDF pages",
-          "Rotate PDF documents",
-          "Compress PDF size",
-          "Extract text from PDF",
-          "No software install required",
-        ]
+        ["Merge PDF files", "Split PDF pages", "Rotate PDF documents", "Compress PDF structure", "Extract text from PDF", "Extract images from PDF"]
       ),
       breadcrumb("PDF Tools", "/tools/pdf-tools"),
-      faqSchema([
-        {
-          q: "How do I merge multiple PDF files into one for free?",
-          a: "Go to PDF Tools on Toolzaply, select the 'Merge PDF' tab, upload your PDF files, arrange their order, and click Merge. The combined PDF downloads instantly — no account needed.",
-        },
-        {
-          q: "Can I compress a PDF file to reduce its size online?",
-          a: "Yes. Use the Compress PDF tab on Toolzaply's PDF Tools page. Upload your PDF and the tool reduces its file size while preserving readability, all in your browser.",
-        },
-        {
-          q: "How do I split a PDF into separate pages?",
-          a: "Select the Split PDF tab, upload your file, choose which pages to extract or specify a page range, and download the resulting PDF(s) instantly.",
-        },
-        {
-          q: "Are my PDF documents uploaded to your server?",
-          a: "No. All PDF operations run locally in your web browser using WebAssembly and JavaScript. Your documents never leave your computer or phone.",
-        },
-      ]),
+      faqSchema(toolAnswers["pdf-tools"].faqs),
     ],
   },
 
@@ -467,16 +417,15 @@ export const seoConfigs: Record<string, SEOConfig> = {
   },
 
   "color-tools": {
-    title: "Color Picker & RGB to HEX Converter — Free Online Color Tools",
+    title: "RGB to HEX Converter & Color Picker — Free Color Tools",
     description:
-      "Free online color tools: visual color picker, RGB ↔ HEX ↔ HSL converter, color palette generator, gradient builder, and color contrast checker. Perfect for designers and developers.",
+      "Convert RGB to HEX, HEX to RGB, HSL and CMYK. Pick a color, check WCAG text contrast and build matching palettes. Free, no sign-up.",
     keywords: [
       "color picker online",
       "rgb to hex converter",
       "hex to rgb converter",
       "hsl to hex converter",
       "color palette generator",
-      "gradient generator online",
       "css color picker",
       "color code converter",
       "web color picker free",
@@ -484,30 +433,23 @@ export const seoConfigs: Record<string, SEOConfig> = {
       "color scheme generator",
       "complementary color finder",
       "color contrast checker",
-      "pantone to hex converter",
       "color tools for designers",
     ],
-    ogTitle: "Free Color Picker & RGB to HEX Converter — Color Tools Online",
+    ogTitle: "RGB to HEX Converter & Color Picker — Free Color Tools",
     ogDescription:
-      "Pick colors visually, convert RGB/HEX/HSL, generate palettes and gradients. Free online color tools for designers and developers.",
+      "Convert RGB, HEX, HSL and CMYK, check text contrast, and build palettes from any color. Free, no sign-up.",
     ogImage: siteConfig.ogImage,
     canonical: `${siteConfig.url}/tools/color-tools`,
     structuredData: [
       softwareApp(
         "Color Tools Suite",
-        "Free online color tools for designers and developers: color picker, RGB/HEX/HSL converter, color palette generator, and gradient builder.",
+        "Free online color tools: color picker, HEX, RGB, HSL and CMYK converter, WCAG contrast checker and palette generator.",
         "/tools/color-tools",
         "DesignApplication",
-        ["Visual color picker", "RGB to HEX converter", "HEX to RGB converter", "HSL color support", "Color palette generator", "CSS gradient builder", "Color history"]
+        ["Color picker", "RGB to HEX converter", "HEX to RGB converter", "HSL and CMYK values", "WCAG contrast checker", "Color palette generator", "Ready-made CSS and Tailwind gradients"]
       ),
       breadcrumb("Color Tools", "/tools/color-tools"),
-      faqSchema([
-        { q: "How do I convert an RGB color to HEX?", a: "Open Color Tools on Toolzaply, enter your R, G, B values (0–255 each), and the HEX code is shown instantly. For example, RGB(255, 99, 72) converts to #FF6348." },
-        { q: "How do I convert a HEX color code to RGB?", a: "Enter the HEX code (e.g. #FF6348) in the converter and the RGB values are displayed immediately — no manual calculation needed." },
-        { q: "What is the difference between RGB and HSL color models?", a: "RGB defines colors by Red, Green, and Blue channel intensities. HSL uses Hue (0–360°), Saturation (%), and Lightness (%) — which is often more intuitive for picking color variations." },
-        { q: "Can I generate a color palette for my website design?", a: "Yes. Use the Palette Generator tab in Color Tools to create harmonious color schemes including complementary, triadic, and analogous palettes based on a chosen base color." },
-        { q: "Is there a CSS gradient generator on Toolzaply?", a: "Yes. The Gradient Builder lets you set colors and direction, and outputs the ready-to-use CSS gradient code (background: linear-gradient(...)) you can paste directly into your stylesheet." },
-      ]),
+      faqSchema(toolAnswers["color-tools"].faqs),
     ],
   },
 
@@ -596,9 +538,9 @@ export const seoConfigs: Record<string, SEOConfig> = {
   },
 
   "fake-data-generator": {
-    title: "Fake Data Generator — Random Names, Emails, Addresses & JSON Free",
+    title: "Fake Data Generator — Test Names, Addresses, JSON & CSV",
     description:
-      "Generate realistic fake data for testing and development: random names, emails, phone numbers, addresses, and JSON objects. Free, instant, no login needed.",
+      "Generate up to 100 fake people, addresses, contacts or products for testing. Safe example emails, repeatable seeds, JSON and CSV download. Free.",
     keywords: [
       "fake data generator online",
       "random name generator",
@@ -616,27 +558,21 @@ export const seoConfigs: Record<string, SEOConfig> = {
       "sample data generator",
       "placeholder data generator",
     ],
-    ogTitle: "Free Fake Data Generator — Names, Emails, Addresses, JSON",
+    ogTitle: "Fake Data Generator — Test Names, Addresses, JSON & CSV",
     ogDescription:
-      "Generate random fake names, emails, addresses, phone numbers, and JSON for testing. Free, instant, no sign-up required.",
+      "Fake people, addresses, contacts and products for testing. Safe example emails, JSON and CSV download. Free.",
     ogImage: siteConfig.ogImage,
     canonical: `${siteConfig.url}/tools/fake-data-generator`,
     structuredData: [
       softwareApp(
         "Fake Data Generator",
-        "Free online fake data generator for developers and testers. Generate random names, emails, addresses, phone numbers, and JSON objects instantly.",
+        "Free online fake data generator for developers and testers. Create names, example emails, addresses, phone numbers and products as JSON or CSV.",
         "/tools/fake-data-generator",
         "DeveloperApplication",
-        ["Random name generator", "Fake email generator", "Random address generator", "Fake phone number generator", "JSON data generator", "Bulk data export", "Up to 100 records at once"]
+        ["Fake names and contact details", "Reserved example.com emails", "US-style addresses", "Product records", "JSON and CSV download", "Repeatable results from a seed", "Up to 100 records at once"]
       ),
       breadcrumb("Fake Data Generator", "/tools/fake-data-generator"),
-      faqSchema([
-        { q: "How do I generate fake data for software testing?", a: "Open the Fake Data Generator on Toolzaply, choose the data types you need (names, emails, addresses, etc.), set the quantity (up to 100), and click Generate. Copy or export the results for use in your tests." },
-        { q: "Can I generate fake JSON data for API testing?", a: "Yes. Select JSON as the output format and the generator produces structured JSON objects with realistic field values suitable for API development, database seeding, or UI prototyping." },
-        { q: "Is the fake data generated on Toolzaply GDPR-safe?", a: "Yes. All data is randomly generated locally in your browser and is entirely fictitious — no real personal information is used, making it GDPR-safe for testing and development." },
-        { q: "How many fake records can I generate at once?", a: "You can generate up to 100 records at a time, which covers most testing and prototyping use cases." },
-        { q: "Can I use the generated fake data commercially?", a: "Yes. The generated data is random and fictional, with no copyright attached, so you can use it freely in personal or commercial projects." },
-      ]),
+      faqSchema(toolAnswers["fake-data-generator"].faqs),
     ],
   },
 
