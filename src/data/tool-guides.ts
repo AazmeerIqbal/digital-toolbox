@@ -78,55 +78,53 @@ export const toolGuides: Record<string, ToolGuideData> = {
 
 
   "imagecompressor": {
-    headline: "The Complete Guide to Image Compression for the Web",
-    intro: "Image compression is one of the most impactful performance improvements you can make for any website, document, or digital project. Studies consistently show that images account for 60–80% of a typical webpage's total file size, making image optimization the single most effective step to improve loading speed. Yet despite how critical compression is, many people either skip it entirely or do it incorrectly. This guide covers everything you need to know.",
+    headline: "Image Compression Guide: Formats, Quality and File Size",
+    intro: "Large pictures make web pages slow and emails bounce. Most photos can be made much smaller with little visible change, if you choose the right format and setting. This guide uses results we measured with the same browser encoder as this tool.",
     sections: [
       {
-        heading: "What Is Image Compression and How Does It Work?",
+        heading: "How Compression Works",
         paragraphs: [
-          "At its core, image compression works by reducing the amount of data needed to represent an image. Every digital photograph is stored as millions of tiny colored squares called pixels. Without compression, a single high-resolution photograph taken on a modern smartphone can easily occupy 8–15 MB of storage. For a webpage that contains several such images, this creates an unacceptably slow loading experience.",
-          "There are two fundamental approaches to compression: lossless and lossy. Lossless compression reorganizes how the image data is stored to take up less space, but every single pixel is preserved exactly. When you decompress a lossless file, you get the original image bit-for-bit. Lossy compression takes a different approach — it permanently discards some image data, choosing very carefully which data the human eye is least likely to miss. A skilled lossy compression algorithm can remove up to 80% of an image's data before most people notice any quality degradation.",
-          "The mathematics behind lossy compression, particularly JPEG, is surprisingly sophisticated. It uses a technique called Discrete Cosine Transform (DCT) to analyze blocks of pixels and express them as a sum of frequencies — similar to how a music equalizer shows bass and treble. High-frequency detail (sharp edges, fine textures) is compressed more aggressively because human vision is naturally less sensitive to high-frequency detail than to the broad shapes and colors of an image."
+          "Lossless compression stores the same picture in less space, and every pixel comes back exactly. PNG works this way.",
+          "Lossy compression throws away detail that people are unlikely to notice. JPEG works this way, and WebP can use either method. The removed detail cannot be recovered, and each new lossy save starts from an already reduced copy.",
+          "JPEG removes mostly fine detail, because eyes are less sensitive to it than to broad shapes and brightness. That suits photos. Around sharp edges, such as text, it leaves faint smudges."
         ]
       },
       {
-        heading: "Choosing the Right File Format",
+        heading: "Choosing a Format",
         paragraphs: [
-          "The file format you choose has a greater impact on file size than the compression level you set. JPEG (or .jpg) is the correct choice for photographs, complex gradients, and any image with millions of subtle color variations. JPEG's lossy algorithm excels at compressing this type of content. However, JPEG does not support transparency, and it handles hard edges, text, and flat-color graphics poorly — these elements develop a blurry halo effect called 'ringing artifacts.'",
-          "PNG is a lossless format designed for graphics, logos, screenshots, and images containing text. Because it's lossless, PNG files are typically larger than JPEGs, but they preserve every pixel perfectly. Critically, PNG supports transparency, making it the format of choice for logos and overlays that need to sit on top of different colored backgrounds.",
-          "WebP is a modern format developed by Google that supports both lossy and lossless compression, plus transparency. A WebP file compressed with the same quality setting as a JPEG is typically 25–35% smaller. For web use, WebP is the best format when browser support allows. All modern browsers — Chrome, Firefox, Safari, and Edge — support it fully.",
-          "GIF is a legacy format that supports animation and transparency but is limited to 256 colors. For static images, GIF is always inferior to PNG. For animated content, consider converting GIFs to short WebM or MP4 video files, which can be 90% smaller."
+          "Photos: use JPEG or WebP. In Google's own study, WebP files were 25 to 34% smaller than JPEGs of the same measured quality. Current versions of Chrome, Edge, Firefox and Safari all show WebP, but some older programs cannot open it.",
+          "Screenshots, diagrams and text: use PNG or WebP. In our test, a screenshot saved as a JPEG at 90% came out larger than the original PNG, and less faithful to it.",
+          "Logos and icons: use SVG if you have it, because it stays sharp at any size. Otherwise use PNG or WebP, which both support transparency. JPEG does not.",
+          "This tool chooses the format for you. JPEG stays JPEG, WebP stays WebP, a PNG with transparency becomes WebP, and any other PNG becomes JPEG. For that reason it is not a good choice for screenshots you want to keep as PNG."
         ]
       },
       {
-        heading: "Understanding Quality Settings",
+        heading: "Choosing a Quality Setting",
         paragraphs: [
-          "When using a compression tool, you'll typically set a quality value between 1% and 100%. This value controls how aggressively the algorithm discards image data. A quality of 100% produces little or no compression — the file is barely smaller than the original. A quality of 1% produces extreme compression that makes the image look broken. The goal is to find the sweet spot.",
-          "For JPEG photographs intended for web display, a quality of 70–85% is the professional standard. At this range, the compressed image is visually indistinguishable from the original to the average viewer, while the file size is typically 60–80% smaller. For images that will be zoomed in on or printed, use 85–90%. For small thumbnails where file size matters more than detail, 50–65% works well.",
-          "For WebP, the same general guidance applies, but because WebP's algorithm is more efficient, you can often achieve the same visual quality at a setting 10–15 points lower than the equivalent JPEG. A WebP at 70% often looks better than a JPEG at 80% while being smaller."
+          "Quality is a setting, not a percentage of the original picture. We saved one detailed 1.6 MB photo as a JPEG at several settings. At 90% it was 579 KB, at 80% it was 373 KB, at 70% it was 298 KB and at 50% it was 226 KB.",
+          "Most of the saving came by 80%. Below that, each step removed more detail for less benefit. Start at 80%, look at the result at normal size, and try 70% if you cannot see a difference. Our article on JPEG and WebP has the full table."
         ]
       },
       {
-        heading: "Real-World Impact: Web Performance and SEO",
+        heading: "Why Pixel Size Matters More",
         paragraphs: [
-          "Google uses Core Web Vitals as a direct ranking signal for search results. One of the most important metrics is Largest Contentful Paint (LCP), which measures how long it takes for the largest visible element on a page — usually a hero image — to load. Poorly optimized images are the number one cause of slow LCP scores.",
-          "PageSpeed Insights, Google's official performance auditing tool, consistently ranks 'serve images in next-gen formats' and 'properly size images' among the highest-impact optimization opportunities. A site that serves uncompressed 5 MB images will struggle to pass Core Web Vitals, directly harming its search ranking. Compressing the same images to 300–400 KB each can dramatically improve LCP scores, which translates to better rankings and more traffic.",
-          "Beyond rankings, there is a direct business impact. Research from Google and others shows that a one-second improvement in page load time can increase conversions by 2–3% on e-commerce sites. For high-traffic websites, that difference in page speed pays for itself many times over."
+          "A picture 4,000 pixels wide shown in a space 800 pixels wide is mostly wasted. In our test, halving the width and height of the photo saved more than dropping the quality from 80% to 30%.",
+          "This tool has no resize control, so resize first in your phone's photo editor, Paint or Preview. For a website, about twice the displayed width is enough for sharp screens.",
+          "Smaller pictures help pages load faster, and Google uses loading speed as one of many ranking signals. It will not make up for a page that does not answer the question."
         ]
       }
     ],
     tips: [
-      "For photographs going on a website, target a final file size of 100–300 KB per image — anything larger will slow your page noticeably.",
-      "Always compress images before uploading them to your website, CMS, or social media platform. Many platforms re-compress on upload, and compressing twice degrades quality unnecessarily.",
-      "Keep your original, uncompressed images archived separately. Once you compress lossy, the removed data is gone permanently.",
-      "If you're unsure which quality to use, start at 80% and check if you can see a difference. If the image looks identical, try 70%. Stop at the lowest quality level where the image still looks good to you.",
-      "For images with both photographic and text content (like screenshots of apps), use PNG to preserve the sharp text edges that JPEG would blur."
+      "Resize first, then compress once.",
+      "Always work from the original picture, not from a copy that was already compressed.",
+      "Look at faces, skies and text at full size before you download. Problems show there first.",
+      "Check the upload limit of the site or email service, and stop when the file is small enough."
     ],
     mistakes: [
-      "Using PNG for photographs: PNG lossless compression is inefficient for complex photographic content, resulting in files 3–5× larger than an equivalent JPEG.",
-      "Compressing an already-compressed image: Re-compressing a JPEG that was previously compressed introduces artifacts from both compression passes.",
-      "Ignoring mobile users: Mobile devices on 4G connections still experience significantly slower throughput than desktop users. Images that 'load fast enough' on a laptop may be painfully slow on mobile.",
-      "Setting quality too low for product images: For e-commerce, product images are examined closely. A quality setting below 60% on product photos creates visible artifacts that reduce buyer trust."
+      "Compressing the same file again and again. Each pass removes more detail.",
+      "Saving photos as PNG for a website. The files are usually many times larger than a JPEG.",
+      "Turning screenshots into JPEG. Text gets fuzzy, and the file may even grow.",
+      "Deleting the original. You cannot get the lost detail back."
     ]
   },
 
@@ -234,47 +232,46 @@ export const toolGuides: Record<string, ToolGuideData> = {
   },
 
   "text-converter": {
-    headline: "The Complete Guide to Text Case Conversion and Text Formatting",
-    intro: "Text case — whether letters are uppercase, lowercase, or some specific combination — affects readability, professionalism, and functionality in ways that go far beyond simple aesthetics. In software development, the wrong case convention can break code. In published writing, inconsistent capitalization undermines credibility. In databases and search systems, case mismatches can cause queries to return no results. Understanding when and why to use each case convention is a skill that pays dividends across every domain of digital work.",
+    headline: "Text Case Explained: Which Style to Use and When",
+    intro: "Changing the case of a paragraph by hand is slow, and choosing the wrong style can look careless or, in code, break something. This guide explains the common styles and what a converter cannot decide for you.",
     sections: [
       {
-        heading: "The History and Purpose of Case Conventions",
+        heading: "Case in Everyday Writing",
         paragraphs: [
-          "Written language began as all capitals — the ancient Greeks, Romans, and medieval scribes wrote exclusively in what we now call uppercase. Lowercase letters evolved gradually during the medieval period as scribes developed faster, more flowing writing styles. The distinction between uppercase and lowercase, called 'bicameral script,' became standardized with the invention of the printing press in the 15th century, when type was physically sorted into two cases — the upper case stored capital letters, and the lower case stored small letters. That mechanical origin is why we still use the term 'case' for letter capitalization.",
-          "In the digital age, case conventions took on new importance in programming. Early computer systems were case-insensitive for practical reasons — limited memory meant treating 'A' and 'a' as the same character saved space. But as languages became more expressive, case sensitivity became a tool for distinguishing different types of identifiers. Today, every major programming language has established conventions for naming variables, functions, classes, and constants — and violating these conventions marks code as unprofessional even if it compiles correctly."
+          "Sentence case capitalizes the first word and names: How to compress images for the web. It reads like normal writing, which is why many websites and technical documents use it for headings.",
+          "Title Case capitalizes the main words: How to Compress Images for the Web. It is common for book titles and formal headings. Style guides agree on the idea but not on the details. Most keep a, an, the and short linking words in lowercase, but they treat longer prepositions such as between differently.",
+          "ALL CAPS suits short labels, abbreviations and warnings. In messages it is often read as shouting, and long passages are tiring because words lose their familiar shapes."
         ]
       },
       {
-        heading: "Programming Case Conventions Explained",
+        heading: "Case in Programming",
         paragraphs: [
-          "camelCase combines words by capitalizing the first letter of every word except the first: getUserProfile(), maxRetryCount, isAuthenticated. This convention originated in mathematical notation and became the standard for variable and function names in JavaScript, Java, C#, and Swift. The name comes from the humps created by the capital letters mid-word.",
-          "PascalCase (also called UpperCamelCase) capitalizes the first letter of every word including the first: UserProfile, MaxRetryCount, IsAuthenticated. PascalCase is universally used for class names and component names across most languages. In React, component names must be PascalCase — a component named 'userprofile' would not be recognized as a JSX component.",
-          "snake_case uses underscores between words with all lowercase: user_profile, max_retry_count, is_authenticated. This is the standard in Python for variable and function names, in Ruby, in SQL column names, and in most C libraries. It is highly readable for longer names because the underscore provides a clear visual separator.",
-          "SCREAMING_SNAKE_CASE is snake_case with all capitals: MAX_RETRY_COUNT, API_BASE_URL, DATABASE_HOST. This convention is universally used for constants — values that are defined once and never change — across virtually all programming languages. Seeing SCREAMING_SNAKE_CASE in code immediately signals 'this is a constant, do not change it.'",
-          "kebab-case uses hyphens: user-profile, max-retry-count, is-authenticated. Unlike the others, kebab-case cannot be used as an identifier in most programming languages because the hyphen is interpreted as a minus operator. It is used extensively in URLs (/blog/how-to-compress-images), CSS class names (.nav-bar, .hero-section), and HTML attribute names (data-user-id)."
+          "camelCase starts with a small letter and capitalizes each word after it: maxRetryCount. It is the usual choice for variables and functions in JavaScript, Java and Swift. PascalCase capitalizes the first word too: UserProfile. It is widely used for class names, and React needs component names to start with a capital letter.",
+          "snake_case joins lowercase words with underscores: max_retry_count. Python uses it for variables and functions, and it is common for database columns. CONSTANT_CASE is the same in capitals, and usually marks a value that should not change.",
+          "kebab-case joins words with hyphens: max-retry-count. It is common in web addresses and CSS class names. Most languages do not allow it in variable names, because the hyphen means minus.",
+          "Capital letters matter in most languages. In JavaScript, userName and username are two different variables."
         ]
       },
       {
-        heading: "Case in Writing and Professional Communication",
+        heading: "What a Converter Gets Wrong",
         paragraphs: [
-          "Title Case — capitalizing the first letter of significant words — has its own rules that vary by style guide. The Chicago Manual of Style capitalizes all words except articles (a, an, the), short prepositions, and coordinating conjunctions when they appear mid-title. AP style has slightly different rules for prepositions. Most content teams choose one style guide and apply it consistently.",
-          "Sentence case capitalizes only the first word and proper nouns: 'How to compress images for the web.' This style is increasingly common for headings in modern web design and technical documentation because it reads more naturally than Title Case. Google's Material Design guidelines recommend sentence case for UI elements like button labels and headings.",
-          "ALL CAPS in digital communication has a specific social meaning: it reads as shouting. Using all-caps for emphasis in emails, messages, or comments is generally considered aggressive or unprofessional in most workplace cultures. Reserve all-caps for genuine warnings, alerts, or clearly defined contexts like form labels for constant values."
+          "A converter works with letters, not meaning. Once text is in capitals, nothing shows that PARIS was a name and TABLE was not. Sentence case will write both in lowercase.",
+          "In mixed text, our Title Case leaves words already in capitals alone, so NASA stays NASA. When the whole text is in capitals, it converts every word, so NASA becomes Nasa. Brand names with unusual capitals, such as iPhone, also need checking.",
+          "The code styles split words at capitals, spaces and punctuation, and drop apostrophes. So don't stop becomes dont_stop in snake_case."
         ]
       }
     ],
     tips: [
-      "When converting text for use in code, match the exact convention of the codebase you're working in — consistency within a project matters more than any particular convention.",
-      "For SEO-friendly URL slugs, always use kebab-case in lowercase: /tools/image-compressor, not /tools/imageCompressor or /tools/image_compressor.",
-      "When pasting text from Microsoft Word into a web editor, run it through a case normalizer first — Word often applies its autocorrect capitalization rules that conflict with your intended style.",
-      "Title case converters follow different style guides. If precision matters, always verify the result against the specific style guide required (Chicago, AP, APA, etc.).",
-      "Use UPPERCASE sparingly in UI design. Studies show users skip or ignore all-caps text more readily than mixed-case text in body content."
+      "For web addresses, use lowercase kebab-case, such as /summer-sale-2026.",
+      "In code, follow the style the project already uses, even if you prefer another.",
+      "Use Remove Extra Spaces after copying text from a PDF or an email.",
+      "If a teacher, publisher or client names a style guide, check the title against it."
     ],
     mistakes: [
-      "Using camelCase in Python or snake_case in JavaScript — both will work technically but immediately signal to other developers that you don't follow the language's conventions.",
-      "Inconsistent case within a single project: half of CSS classes using kebab-case and half using camelCase creates confusion and makes the codebase harder to maintain.",
-      "Forgetting that JavaScript (and most languages) are case-sensitive: userName, username, and Username are three completely different variables.",
-      "Converting the entire text before verifying the output: always review the result, particularly for Title Case conversions, where proper nouns and special terms may be incorrectly transformed."
+      "Converting a long document and not reading it through. Names and abbreviations are the usual casualties.",
+      "Mixing styles in one project, such as userId in one file and user_id in the next.",
+      "Renaming a variable in one place only. Change every use, or the code will stop working.",
+      "Putting whole paragraphs in capitals for emphasis. Bold one or two words instead."
     ]
   },
 
@@ -395,47 +392,48 @@ export const toolGuides: Record<string, ToolGuideData> = {
 
 
   "markdown-editor": {
-    headline: "The Complete Guide to Markdown: Syntax, Uses, and Best Practices",
-    intro: "Markdown is one of the most successful and widely adopted text formatting systems ever created. Invented by John Gruber in 2004, its original purpose was simple: allow web writers to format text using readable, intuitive symbols that would automatically convert to HTML. Two decades later, Markdown is the standard language for GitHub documentation, Reddit posts, Stack Overflow answers, Notion pages, Slack formatting, Discord messages, technical documentation, and countless blogging platforms. Learning Markdown is a one-time investment that pays returns across virtually every digital writing environment.",
+    headline: "Markdown Guide: The Syntax You Need and Where It Works",
+    intro: "Markdown is a way to format plain text with a few symbols. John Gruber published it in 2004 so that people could write for the web without typing HTML. Today GitHub, Reddit, Stack Overflow and many note-taking apps use it or something close to it.",
     sections: [
       {
-        heading: "Why Markdown Became the Standard",
+        heading: "Why People Use Markdown",
         paragraphs: [
-          "Before Markdown, web writers faced an uncomfortable choice: use a WYSIWYG (What You See Is What You Get) editor that was slow, browser-dependent, and produced bloated HTML; or write raw HTML directly, which required extensive knowledge and produced cluttered, unreadable source text. Markdown solved both problems elegantly. A Markdown document reads as clean, natural plain text. The formatting symbols — asterisks for bold, hashes for headings, hyphens for lists — are intuitively associated with their visual meaning even before rendering.",
-          "The philosophical insight behind Markdown's design was that readable formatting symbols should look like what they mean. Using **asterisks around text** to make it bold makes the word visually pop out from surrounding text even in the raw, unrendered version. A line starting with # followed by a space reads naturally as a major heading. A list of items preceded by - or * looks like a list even in plain text. This readability meant that Markdown documents were useful even without a renderer.",
-          "Markdown's success also stems from its portability. A .md file is just a text file — it can be opened, read, and edited by any text editor on any operating system. It can be version-controlled with Git, diffed and merged, and stored in any file system. Compare this to Word documents, which are proprietary binary formats that require Microsoft Office to properly render and can produce messy diffs in version control."
+          "A Markdown file is ordinary text. Any text editor on any computer can open it, and it is readable even before it is formatted. A line starting with # looks like a heading, and a line starting with a hyphen looks like a list item.",
+          "Plain text also works well with version control such as Git, which can show exactly which lines changed. A Word .docx file is a compressed package, so the same tools cannot show its changes clearly without extra help.",
+          "Markdown is less suited to documents where the layout matters, such as a resume or a brochure. It has no standard way to set fonts, columns or page breaks."
         ]
       },
       {
-        heading: "Core Syntax: The 90% You Will Use Every Day",
+        heading: "The Symbols You Will Use Most",
         paragraphs: [
-          "Headings are created with hash symbols: # creates an H1 (the largest), ## creates H2, ### creates H3, and so on down to H6. Heading levels create document structure — use them sequentially (don't skip from H1 to H4) and use only one H1 per document, as screen readers and search engines treat H1 as the page's primary title.",
-          "Bold and italic emphasis use asterisks or underscores. Single asterisks or underscores create italic (*italic* or _italic_). Double asterisks or underscores create bold (**bold** or __bold__). Triple creates bold italic (***bold italic***). The asterisk and underscore versions are interchangeable, but consistency within a document is recommended.",
-          "Links use square brackets for the display text and parentheses for the URL: [Toolzaply](https://toolzaply.com). Images use the same syntax with an exclamation mark prefix: ![Alt text](image-url.jpg). The alt text in square brackets is used by screen readers and search engines — never leave it empty.",
-          "Code is formatted with backtick characters. Inline code uses single backticks: `variable_name`. Code blocks use triple backticks, and you can specify the language for syntax highlighting: ```python followed by your code followed by ```. This syntax is supported by GitHub, GitLab, and most modern Markdown renderers and enables automatic syntax highlighting."
+          "Headings: put one to six # symbols and a space before the text. One # is the largest. Use the levels in order, because screen readers use them to move around a page.",
+          "Emphasis: *one asterisk* gives italic and **two asterisks** give bold.",
+          "Links and images: a link is [text](https://example.com). An image is the same with an exclamation mark in front: ![what the picture shows](https://example.com/photo.jpg). The words in brackets are read aloud to people who cannot see the picture.",
+          "Lists: start each line with a hyphen, or with 1. for a numbered list. Indent a line to place it under the one above.",
+          "Code: put single backticks around a short piece of code. For several lines, put three backticks on the line before and the line after."
         ]
       },
       {
-        heading: "Extended Markdown: Tables, Task Lists, and Footnotes",
+        heading: "Tables, Task Lists and Other Extras",
         paragraphs: [
-          "GitHub Flavored Markdown (GFM) extended the original Markdown specification with several widely adopted features. Tables use pipes and hyphens: a row of headers separated by pipes, followed by a row of hyphens indicating the column widths, followed by data rows. Alignment can be specified in the separator row using colons (left :--- center :---: right ---:).",
-          "Task lists are GFM's take on to-do lists, rendered as interactive checkboxes in GitHub and many other platforms: - [ ] for an unchecked item, - [x] for a checked item. These are extremely useful in GitHub issue comments and pull request descriptions for tracking work items without leaving the Markdown format.",
-          "Footnotes (supported in many but not all Markdown parsers) use [^1] inline references and [^1]: The footnote text at the bottom of the document. This is useful for academic writing and documentation where you want to provide additional context without interrupting the main text flow."
+          "The original Markdown had no tables. GitHub added them, along with task lists and strikethrough, in a version called GitHub Flavored Markdown. This editor supports those features too.",
+          "A table needs a row of headings, a row of hyphens and then the data, with a pipe symbol between columns. The hyphens do not have to line up. Colons in the hyphen row set the alignment, so :---: centers a column.",
+          "A task list item is - [ ] for open and - [x] for done. In our preview the boxes show the state but cannot be clicked. Change the text to tick one.",
+          "Not every website supports these extras. Slack and Discord, for example, use their own smaller sets of symbols. Check the preview on the site where you will publish."
         ]
       }
     ],
     tips: [
-      "Use a live preview editor (like the one built into Toolzaply) while writing Markdown so you can see formatting errors immediately rather than discovering them after publishing.",
-      "Keep line lengths at 80 characters or fewer in raw Markdown for better readability in code editors and version control diffs.",
-      "Add blank lines before and after headings, code blocks, and block quotes — many parsers require this for correct rendering.",
-      "For GitHub READMEs, start with a brief, compelling description of the project before any headings — this text appears in search results and repository previews.",
-      "Use reference-style links ([text][ref-name] with [ref-name]: url defined at the bottom) when a URL appears multiple times in a document — it makes the source text cleaner and easier to update."
+      "Leave a blank line before and after headings, lists and code blocks. Some sites need it.",
+      "Write a real description for each image, unless it is only decoration.",
+      "Put a backslash before a symbol to show it as it is: \\* prints an asterisk.",
+      "Download the .md file when you finish. It is your editable copy, and the browser copy can be cleared."
     ],
     mistakes: [
-      "Inconsistent heading hierarchy: jumping from H1 directly to H4 confuses screen readers, breaks automatic table-of-contents generators, and is flagged as an accessibility violation.",
-      "Forgetting blank lines before lists: without a blank line before a list, some parsers treat list items as part of the preceding paragraph rather than a separate list.",
-      "Leaving image alt text empty: [image](url.jpg) with no alt text in brackets makes your content inaccessible to screen readers and degrades SEO.",
-      "Assuming all Markdown parsers support the same features: footnotes, tables, task lists, and definition lists are extensions not present in the original specification — verify your target platform supports them."
+      "Leaving out the space after #. Many sites then show the symbol instead of a heading.",
+      "Pressing Enter once and expecting a new paragraph. Leave an empty line between paragraphs.",
+      "Skipping heading levels to get a smaller size. The levels describe structure, not appearance.",
+      "Relying on the browser copy alone. It is on one device, and clearing browser data removes it."
     ]
   },
 
@@ -491,53 +489,52 @@ export const toolGuides: Record<string, ToolGuideData> = {
   },
 
   "timer-tools": {
-    headline: "The Complete Guide to Time Management Timers: Pomodoro, Focus Sessions, and More",
-    intro: "The way you structure your time is more important than the total hours you spend working. Decades of research in cognitive psychology have demonstrated that the human brain cannot maintain concentrated focus indefinitely — attention degrades over time, decision quality declines, and errors increase. Structured timing techniques, particularly the Pomodoro Technique, work because they align with how the brain actually functions rather than fighting against its natural rhythms. This guide explains the science behind focus timers and how to use them most effectively.",
+    headline: "How to Work with a Timer: Pomodoro, Countdown and Stopwatch",
+    intro: "A timer does two simple jobs: it helps you start, and it tells you when to stop. This guide covers the Pomodoro method, other lengths worth trying, and what a timer in a browser can and cannot do.",
     sections: [
       {
-        heading: "The Science of Focus and Mental Fatigue",
+        heading: "The Pomodoro Technique",
         paragraphs: [
-          "Sustained attention is a finite cognitive resource. Research by psychologist Roy Baumeister coined the term 'ego depletion' to describe how decision-making and self-control deteriorate after extended mental effort. While later research has refined and debated the specific mechanisms, the fundamental observation remains well-supported: complex cognitive work degrades in quality over time without breaks.",
-          "The brain also operates on ultradian rhythms — 90–120 minute cycles of higher and lower alertness throughout the day. During the high-alert phase, the prefrontal cortex (responsible for focused thinking, planning, and problem-solving) operates at peak capacity. During the low-alert phase, a rest period supports consolidation of recently learned information. Structured timers work best when aligned with these natural rhythms: focused work during high-alert periods, genuine rest during the transitions.",
-          "A 2011 study by University of Illinois researchers found that brief diversions from a task can dramatically improve focus. Participants who took brief mental breaks during a 50-minute task performed significantly better than those who worked continuously. The mechanism appears to involve the brain's habituation response: the brain tunes out constant stimuli, but brief interruptions reset this response, allowing renewed focus on return."
+          "Francesco Cirillo developed the method as a student in the late 1980s and named it after his tomato-shaped kitchen timer. Pomodoro is Italian for tomato.",
+          "You pick one task, work on it for 25 minutes, then rest for 5. After four rounds you take a longer break, usually 15 to 30 minutes. Four rounds with their breaks take about two hours.",
+          "The short session makes a dull task easier to begin. Knowing that a break is coming also makes it easier to leave messages alone until then."
         ]
       },
       {
-        heading: "The Pomodoro Technique: How It Works",
+        heading: "What the Research Says",
         paragraphs: [
-          "Francesco Cirillo developed the Pomodoro Technique in the late 1980s as a university student struggling with distraction. He used a tomato-shaped kitchen timer (pomodoro is Italian for tomato) to work in 25-minute intervals separated by 5-minute breaks. After four intervals, he took a longer 15–30 minute break. The system became one of the most widely used time management methods worldwide.",
-          "The core mechanism is deceptively simple: choose a specific task, set a timer for 25 minutes, work on only that task until the timer rings, take a 5-minute break, repeat. The key insights are: the timed interval creates a sense of urgency that combats procrastination; the predetermined break removes the temptation to check social media or messages during work time because you know a break is coming; and the short commitment ('just 25 minutes') makes starting feel manageable even for dreaded tasks.",
-          "The four-pomodoro cycle followed by a long break aligns approximately with the 90-minute ultradian rhythm. Four 25-minute work sessions plus four 5-minute breaks total about 120 minutes — within the range of the brain's natural focus cycle. The longer break after four pomodoros allows the brain's default mode network (associated with rest and consolidation) to process what was learned."
+          "There is some evidence that short breaks help. In a University of Illinois study published in 2011, 84 people did a repetitive 50-minute computer task. Those given two brief diversions kept their performance steady, while the others got worse. It was one task in a laboratory, not a normal working day.",
+          "There is no proof that 25 minutes is the best length. Studies that compared Pomodoro breaks with breaks people chose for themselves have had mixed results. Treat 25 and 5 as a starting point and change them if they do not suit you. Our article on the Pomodoro Technique goes into the studies in more detail."
         ]
       },
       {
-        heading: "Adapting Timer Intervals to Different Work Types",
+        heading: "Choosing a Different Length",
         paragraphs: [
-          "The standard 25/5 Pomodoro interval is a starting point, not a rigid rule. Different types of work benefit from different rhythms. Deep creative work — writing, complex problem-solving, software architecture — often benefits from longer intervals. Many practitioners extend to 50/10 or even 90/20 when engaged in flow states. The key signal is whether you're genuinely entering a state of deep focus. If 25 minutes feels too short and the transition disrupts momentum, experiment with longer intervals.",
-          "Administrative and reactive work — email, scheduling, routine data entry — suits shorter intervals. The lower cognitive demand means mental fatigue accumulates more slowly, but these tasks are also more prone to distraction and scope creep. A 15-minute timer on email batching, for example, prevents the common pattern of opening email for 'five minutes' and emerging an hour later.",
-          "Learning and study benefit from the strict Pomodoro structure most of all. Memory research consistently shows that spaced repetition and interleaved practice (switching between related topics) produce better retention than massed practice (studying one topic for hours). A study session structured as alternating 25-minute blocks on different but related topics with 5-minute review breaks leverages both spaced repetition and the consolidation benefits of rest periods."
+          "For a task you keep putting off, set the countdown to 10 minutes. The aim is only to begin.",
+          "For writing, programming or anything that takes a while to get into, try 45 or 50 minutes followed by a 10-minute break.",
+          "In a meeting, set a countdown for each item on the agenda and share your screen so everyone can see it. When it ends, decide together whether to continue or move on.",
+          "Use the stopwatch when you want to know how long something takes. People often guess badly, and a week of real numbers makes planning easier."
         ]
       },
       {
-        heading: "Using Timers for Meeting Management",
+        heading: "Timers in a Browser",
         paragraphs: [
-          "Unstructured meetings routinely expand to fill whatever time is allocated — a cognitive bias called Parkinson's Law. A visible countdown timer displayed during a meeting creates a shared time constraint that focuses discussion. Research on time-constrained brainstorming shows that groups with visible time pressure generate more ideas and make faster decisions than groups without.",
-          "Timeboxing — allocating a fixed period to each agenda item — prevents the common pattern of early agenda items consuming all available time while later items are rushed or dropped. A countdown timer for each agenda item, reset at the start of each topic, makes timeboxing practical without requiring a dedicated timekeeper."
+          "Browsers slow down pages in background tabs to save power. A simple timer that counts seconds falls behind when that happens. Ours works from the clock, so the time shown is right when you return.",
+          "The sound is less certain. It needs the tab open, the device awake and the volume up. If missing the end would matter, for example with cooking or medicine, use a phone alarm or a kitchen timer."
         ]
       }
     ],
     tips: [
-      "Track completed Pomodoros in a simple tally on paper or a notes app — the visual record of productive sessions is motivating and helps you estimate how long tasks will take in the future.",
-      "During the 5-minute break, avoid screens completely — stand up, stretch, look out a window, or do brief physical movement. Screen-based 'breaks' (checking social media) do not provide the same cognitive reset.",
-      "If you are interrupted during a Pomodoro by something unavoidable, restart the 25-minute timer after handling it — partial Pomodoros do not count. This rule protects the integrity of focused sessions.",
-      "Use a longer 45-90 minute session (without the short break) for work where you regularly enter a deep flow state — interrupted flow is costly, and some work types genuinely benefit from longer uninterrupted periods.",
-      "Schedule your most cognitively demanding work for your personal peak alertness time — for most people this is mid-morning (9–11 AM) or early afternoon (1–3 PM), but this varies individually."
+      "Write down the task before you press play. Finish the introduction is better than work on the report.",
+      "Keep paper nearby. When you remember another job, write it down and carry on.",
+      "Stand up during the break and look at something other than a screen.",
+      "Mark each finished session on paper. You will soon see how many your usual jobs need."
     ],
     mistakes: [
-      "Treating the Pomodoro break as optional: the break is not a reward for completing the interval, it is a functional part of the technique. Skipping breaks leads to the same fatigue the technique is designed to prevent.",
-      "Checking email or messages during the break: real-time communication during breaks introduces new cognitive threads that make it harder to resume focused work. Use breaks for non-digital rest.",
-      "Using timers without planning what to work on: a timer cannot substitute for task planning. Start each work session knowing exactly what specific outcome you're working toward.",
-      "Abandoning the technique after one unproductive session: like any habit, timer-based focus requires several weeks of consistent practice before it feels natural and before the productivity benefits compound."
+      "Skipping breaks because the work is going well. Doing so now and then is fine, but doing it all day defeats the purpose.",
+      "Opening messages in a 5-minute break. They often take longer than the break.",
+      "Starting the timer before choosing a task, then spending the session deciding.",
+      "Treating the count as a score. A session on the right task is worth more than four on the wrong one."
     ]
   },
 
@@ -637,46 +634,52 @@ export const toolGuides: Record<string, ToolGuideData> = {
   },
 
   "age-calculator": {
-    headline: "The Complete Guide to Age Calculation: Date Math, Milestones, and Applications",
-    intro: "Calculating age sounds trivially simple — subtract the birth year from the current year — but accurate age calculation is more complex than it first appears. Leap years, time zones, the definition of 'age' in different legal and cultural contexts, and the precise handling of the period between birthdays all introduce edge cases that naive calculations get wrong. For casual purposes, these details don't matter. For legal compliance, medical dosing, eligibility determinations, and software systems, precision is essential.",
+    headline: "How Age Is Calculated: Months, Leap Days and Legal Ages",
+    intro: "Working out an age looks like simple subtraction, but months of different lengths and leap days cause real disagreements. This guide explains the choices behind the answer.",
     sections: [
       {
-        heading: "Why Age Calculation Is More Complex Than It Looks",
+        heading: "Years, Months and Days",
         paragraphs: [
-          "The most common naive approach to age calculation is to subtract the birth year from the current year. But this ignores whether the person's birthday has occurred yet this year. Someone born on December 31, 1990 is 33 years old on December 30, 2024 (their birthday hasn't happened yet this year), but 34 years old on January 1, 2025. The correct calculation must compare not just years, but the full date.",
-          "Leap year birthdays introduce a particular complication: if you were born on February 29 (which only exists in leap years), how old are you on February 28 in a non-leap year? Different legal systems answer this differently. In most UK law, February 28 of a non-leap year is treated as the legal birthday for leap day births. In some Asian countries, March 1 is used instead. Software systems must decide which convention to apply and apply it consistently.",
-          "Time zones complicate age calculation for international contexts. Midnight on a given date occurs at different times around the world — someone born at 11:50 PM in New York was already born in the next calendar day in London. For a web application serving global users, age calculations based on local date vs. UTC date can produce different results, and for age-restricted content, getting this wrong has legal consequences."
+          "Subtracting the birth year from this year is right only after the birthday. Someone born on 31 December 1990 was still 33 on 30 December 2024, not 34.",
+          "Months are harder, because they have 28 to 31 days. This calculator counts full months from the date of birth, then the days left over. When a month is too short to have the birth day, its last day completes the month. So from 31 January to 28 February is one full month in an ordinary year, and 1 March adds a day.",
+          "Other calculators may count the leftover days differently and give an answer a day or more apart. The total number of days has no such problem, so use it when two results disagree."
         ]
       },
       {
-        heading: "Legal and Medical Applications of Age Calculation",
+        heading: "Birthdays on 29 February",
         paragraphs: [
-          "In legal contexts, age determines rights, responsibilities, and eligibility. Voting eligibility, minimum wage rates, driving licenses, alcohol purchase age, criminal responsibility, retirement benefit eligibility, and pension entitlement all hinge on exact age thresholds. Many jurisdictions define the 'birthday' as the moment a person becomes a year older — in England and Wales, this is the first moment of the day before the anniversary (so someone born on March 16 is considered to reach 18 on March 15). These distinctions matter enormously when the threshold is being verified.",
-          "Medical dosing is one of the most high-stakes applications of age calculation. Pediatric drug doses are often calculated by weight, but certain medications have age-based thresholds — some drugs approved only for adults, some vaccines with specific age windows, some treatments that require a minimum age for safety or efficacy. Electronic health record systems and prescription software must calculate age with precision, using exact dates rather than approximate values, to ensure patient safety.",
-          "Insurance underwriting uses age at specific reference dates — typically the policy inception date or the start of the coverage year. A one-day difference in age calculation can shift a person into a higher risk band, affecting premium pricing. Insurance actuarial calculations typically use 'age last birthday' (the age on the most recent birthday before the reference date) or 'age nearest birthday' (rounded to the nearest year) as the basis, and which convention is used affects the calculation significantly."
+          "People born on 29 February have that date only in leap years, which are usually four years apart. Years such as 1900 and 2100 are not leap years, because a century year must divide by 400.",
+          "In other years, some celebrate on 28 February and some on 1 March. The law varies as well. In the UK, a person born on 29 February reaches a new age on 1 March in an ordinary year. In New Zealand it is 28 February.",
+          "This calculator uses 28 February, both for the age and for the days until the next birthday. If the law where you live uses 1 March, add a day."
         ]
       },
       {
-        heading: "Calculating Age in Different Units",
+        heading: "Legal Ages",
         paragraphs: [
-          "Age in years is the most common measurement, but other units are meaningful in specific contexts. Age in months is the standard for tracking infant development — pediatric growth charts use month-by-month milestones for the first 36 months of life, because development during this period is rapid enough that yearly resolution is insufficient.",
-          "Age in days is relevant for gestational age calculations in obstetrics (pregnancy duration is measured in weeks and days), newborn assessments, and certain legal contexts (the legal requirement that a will must be signed at least 7 clear days after the testator received it, for example). Age in weeks matters for certain employment law provisions — many labor laws specify periods in whole weeks.",
-          "For genealogical research and historical records, calculating age from historical birth records requires accounting for calendar reforms. Many countries switched from the Julian calendar to the Gregorian calendar at different times — Britain in 1752, Russia in 1918, Greece in 1923. Dates in historical records before the switch need to be corrected by 10–13 days (depending on the century) for consistency with the modern Gregorian calendar."
+          "Laws state not only an age but also when it is reached. In England and Wales, the Family Law Reform Act 1969 sets it at the start of the birthday itself. Older common law counted it as the day before, and some places still treat certain rules that way.",
+          "Insurers often use either the age at the last birthday or the age at the nearest birthday. The two can differ by a year, so check which one a form asks for."
+        ]
+      },
+      {
+        heading: "Other Ways to Count",
+        paragraphs: [
+          "For babies, age is usually given in weeks and then months, because a few weeks make a visible difference. For a baby born early, doctors may use a corrected age, counted from the due date. Your doctor or health visitor can tell you which to use.",
+          "In family history, watch for calendar changes. Britain moved from the Julian to the Gregorian calendar in 1752 and skipped 11 days, and Russia changed in 1918. A date from before the change may need adjusting before you compare it with a modern one.",
+          "Time zones matter too. At any moment it can be two different dates around the world. This calculator uses today's date on your device."
         ]
       }
     ],
     tips: [
-      "When calculating whether someone has reached a legal age threshold, always use the exact date rather than approximate year — being off by one day can have serious legal consequences.",
-      "For web applications, always clarify what time zone is used for age calculation when it could affect the result. Display the time zone or let users specify their location.",
-      "Use age calculators to plan ahead: knowing exactly when you or a family member will reach a specific age milestone (retirement eligibility, pension age, Medicare eligibility) helps with financial planning.",
-      "For pediatric age, note that the standard medical practice is to use 'corrected age' for premature infants — subtract the number of weeks premature from the chronological age for developmental assessments until 2-3 years of age.",
-      "Historical age calculations: if you're working with birth dates before 1900, be aware that calendars and record-keeping conventions varied, and stated ages in historical documents may not be reliably accurate."
+      "Check the year after typing it. A wrong digit is the most common mistake.",
+      "To compare two people's ages, calculate both and compare the total days.",
+      "For an official form, use the date the form names, which may not be today.",
+      "For genealogy, note whether each date is Old Style or New Style."
     ],
     mistakes: [
-      "Subtracting birth year from current year without checking whether the birthday has occurred yet this year — this produces an answer that is one year too high for the period before the birthday.",
-      "Ignoring time zones in software: a user born at 11 PM in one time zone may appear to be one day younger to a server in a different time zone.",
-      "Using age approximations for legal and medical determinations: always use exact date comparison, not approximate calculations.",
-      "Forgetting that not everyone was born in the same time zone they currently live in: birth location time zone may differ from current location time zone."
+      "Subtracting years without checking whether the birthday has passed.",
+      "Dividing total days by 365. Leap days make the answer slightly too high.",
+      "Assuming that a 29 February birthday is treated the same way everywhere.",
+      "Using any online calculator as proof of age. Only an official document does that."
     ]
   },
 

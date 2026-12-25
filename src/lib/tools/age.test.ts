@@ -44,6 +44,19 @@ describe("calculateAge", () => {
     expect(age).toMatchObject({ years: 36, months: 0, days: 5 });
   });
 
+  it("counts the days left after a short month", () => {
+    // Every one of these used to read 1 month 0 days.
+    expect(calculateAge(new Date(2000, 0, 31), new Date(2026, 2, 1))).toMatchObject({ years: 26, months: 1, days: 1 });
+    expect(calculateAge(new Date(2000, 0, 30), new Date(2026, 2, 1))).toMatchObject({ years: 26, months: 1, days: 1 });
+    expect(calculateAge(new Date(2000, 11, 31), new Date(2026, 1, 28))).toMatchObject({ years: 25, months: 2, days: 0 });
+  });
+
+  it("turns a leap-day birthday over on the day it calls the birthday", () => {
+    const age = calculateAge(new Date(2004, 1, 29), new Date(2026, 1, 28))!;
+    expect(age).toMatchObject({ years: 22, months: 0, days: 0, isBirthdayToday: true });
+    expect(calculateAge(new Date(2004, 1, 29), new Date(2028, 1, 28))).toMatchObject({ years: 23, months: 11 });
+  });
+
   it("never reports negative days", () => {
     // 31 Jan viewed on 1 Mar used to render "36 Years 1 Months -2 Days".
     for (const birthDay of [29, 30, 31]) {

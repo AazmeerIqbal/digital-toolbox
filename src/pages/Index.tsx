@@ -381,7 +381,7 @@ const Index = () => {
                         <div>
                           <h4 className="font-semibold">Image Optimization</h4>
                           <p className="text-sm text-muted-foreground">
-                            Compress images, resize photos, convert formats
+                            Compress photos and turn images into PDFs
                           </p>
                         </div>
                       </div>

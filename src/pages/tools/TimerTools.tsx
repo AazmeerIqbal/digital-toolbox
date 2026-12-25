@@ -2,6 +2,7 @@
 import {
   formatDuration,
   playChime,
+  prepareChime,
   useWallClockTimer,
 } from "@/hooks/use-wall-clock-timer";
 import { motion } from "framer-motion";
@@ -20,13 +21,23 @@ import { SEOHead } from "@/components/SEOHead";
 import { getSEOConfig } from "@/lib/seo-config";
 import { ToolExplanation } from "@/components/ToolExplanation";
 import { ToolGuide } from "@/components/ToolGuide";
+import { toolAnswers } from "@/data/tool-answers";
+
+const answers = toolAnswers["timer-tools"];
+
+const SESSIONS = [
+  { label: "Focus", minutes: 25 },
+  { label: "Short break", minutes: 5 },
+  { label: "Long break", minutes: 15 },
+];
 
 export default function TimerTools() {
   const seoConfig = getSEOConfig("timer-tools");
+  const [session, setSession] = useState(SESSIONS[0]);
   const [countdownMinutes, setCountdownMinutes] = useState(5);
   const [minutesDraft, setMinutesDraft] = useState("5");
 
-  const pomodoro = useWallClockTimer(25 * 60, "down", playChime);
+  const pomodoro = useWallClockTimer(session.minutes * 60, "down", playChime);
   const stopwatch = useWallClockTimer(0, "up");
   const countdown = useWallClockTimer(countdownMinutes * 60, "down", playChime);
 
@@ -39,14 +50,13 @@ export default function TimerTools() {
 
   const formatTime = formatDuration;
 
-  const resetPomodoro = () => pomodoro.reset(25 * 60);
+  const resetPomodoro = () => pomodoro.reset(session.minutes * 60);
+  const chooseSession = (next: (typeof SESSIONS)[number]) => {
+    setSession(next);
+    pomodoro.reset(next.minutes * 60);
+  };
   const resetStopwatch = () => stopwatch.reset(0);
   const resetCountdown = () => countdown.reset(countdownMinutes * 60);
-
-
-
-
-
 
   return (
     <>
@@ -62,11 +72,9 @@ export default function TimerTools() {
           >
             <div className="text-center mb-8">
               <h1 className="text-4xl font-bold text-foreground mb-4">
-                Timer Tools
+                Pomodoro Timer & Stopwatch
               </h1>
-              <p className="text-xl text-muted-foreground">
-                Productivity timers for focused work sessions
-              </p>
+              <p className="text-base md:text-xl text-muted-foreground">{answers.summary}</p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -78,7 +86,7 @@ export default function TimerTools() {
                     Pomodoro Timer
                   </CardTitle>
                   <CardDescription>
-                    25-minute focused work sessions
+                    25 minutes of focus, then a 5 or 15 minute break
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -91,9 +99,27 @@ export default function TimerTools() {
                       {formatTime(pomodoroTime)}
                     </div>
 
+                    <div className="flex flex-wrap justify-center gap-2" role="group" aria-label="Session type">
+                      {SESSIONS.map((s) => (
+                        <Button
+                          key={s.label}
+                          size="sm"
+                          variant={s === session ? "secondary" : "ghost"}
+                          aria-pressed={s === session}
+                          onClick={() => chooseSession(s)}
+                        >
+                          {s.label}
+                        </Button>
+                      ))}
+                    </div>
+
                     <div className="flex gap-2">
                       <Button
-                        onClick={pomodoro.toggle}
+                        onClick={() => {
+                          prepareChime();
+                          pomodoro.toggle();
+                        }}
+                        aria-label={pomodoroRunning ? "Pause Pomodoro timer" : "Start Pomodoro timer"}
                         disabled={pomodoroTime === 0}
                         className="flex-1"
                       >
@@ -103,15 +129,17 @@ export default function TimerTools() {
                           <Play className="h-4 w-4" />
                         )}
                       </Button>
-                      <Button variant="outline" onClick={resetPomodoro}>
+                      <Button variant="outline" onClick={resetPomodoro} aria-label="Reset Pomodoro timer">
                         <RotateCcw className="h-4 w-4" />
                       </Button>
                     </div>
 
-                    <div className="text-sm text-muted-foreground">
-                      {pomodoroTime === 0
-                        ? "Time's up! Take a break."
-                        : "Focus time"}
+                    <div className="text-sm text-muted-foreground" role="status">
+                      {pomodoroTime > 0
+                        ? session.label
+                        : session === SESSIONS[0]
+                          ? "Time's up! Take a break."
+                          : "Break over. Ready for the next session?"}
                     </div>
                   </div>
                 </CardContent>
@@ -135,6 +163,7 @@ export default function TimerTools() {
                     <div className="flex gap-2">
                       <Button
                         onClick={stopwatch.toggle}
+                        aria-label={stopwatchRunning ? "Pause stopwatch" : "Start stopwatch"}
                         className="flex-1"
                       >
                         {stopwatchRunning ? (
@@ -143,7 +172,7 @@ export default function TimerTools() {
                           <Play className="h-4 w-4" />
                         )}
                       </Button>
-                      <Button variant="outline" onClick={resetStopwatch}>
+                      <Button variant="outline" onClick={resetStopwatch} aria-label="Reset stopwatch">
                         <RotateCcw className="h-4 w-4" />
                       </Button>
                     </div>
@@ -173,20 +202,18 @@ export default function TimerTools() {
                     >
                       {formatTime(countdownTime)}
                     </div>
-                    <div
-                      role="timer"
-                      aria-live="polite"
-                      aria-atomic="true"
-                      className="sr-only"
-                    >
-                      {countdown.finished
-                        ? "Countdown finished"
-                        : `${countdownTime} seconds remaining`}
+                    {/* Only the end is announced; every second was noise. */}
+                    <div role="status" className="sr-only">
+                      {countdown.finished ? "Countdown finished" : ""}
                     </div>
 
                     <div className="flex gap-2">
                       <Button
-                        onClick={countdown.toggle}
+                        onClick={() => {
+                          prepareChime();
+                          countdown.toggle();
+                        }}
+                        aria-label={countdownRunning ? "Pause countdown" : "Start countdown"}
                         disabled={countdownTime === 0}
                         className="flex-1"
                       >
@@ -196,7 +223,7 @@ export default function TimerTools() {
                           <Play className="h-4 w-4" />
                         )}
                       </Button>
-                      <Button variant="outline" onClick={resetCountdown}>
+                      <Button variant="outline" onClick={resetCountdown} aria-label="Reset countdown">
                         <RotateCcw className="h-4 w-4" />
                       </Button>
                     </div>
@@ -222,8 +249,10 @@ export default function TimerTools() {
                             ? Math.min(60, Math.max(1, Math.round(n)))
                             : countdownMinutes;
                           setMinutesDraft(String(clamped));
+                          // Leaving the box unchanged must not wipe a paused countdown.
+                          if (clamped === countdownMinutes) return;
                           setCountdownMinutes(clamped);
-                          if (!countdownRunning) countdown.reset(clamped * 60);
+                          countdown.reset(clamped * 60);
                         }}
                         onWheel={(e) => (e.target as HTMLElement).blur()}
                         disabled={countdownRunning}
@@ -238,34 +267,17 @@ export default function TimerTools() {
 
             <ToolExplanation
               title="Pomodoro Timer & Stopwatch"
-              description="Toolzaply's Timer Tools suite combines three essential time-management instruments in one page: a classic Pomodoro Timer, a precision Stopwatch, and a fully customizable Countdown Timer. The Pomodoro technique, developed by Francesco Cirillo, structures work into focused 25-minute intervals followed by short rest breaks, which scientific research shows reduces mental fatigue and increases sustained concentration. All timers run locally in your browser with no background processes required."
-              howToUse={[
-                "Pomodoro: Click the Play button to start a 25-minute focus session. When the timer reaches zero, it's time for a break. Click Reset to restart.",
-                "Stopwatch: Click Play to begin counting elapsed time. Click Pause to hold, and Reset to return to zero.",
-                "Countdown: Enter the number of minutes you want in the input field, then click Play. The timer will count down and stop at zero.",
-                "Run multiple timers simultaneously if needed — each operates independently."
-              ]}
+              description={answers.summary}
+              howToUse={answers.steps.map((s) => `${s.title}: ${s.text}`)}
               features={[
-                "Classic Pomodoro Timer set to the standard 25-minute focus interval.",
-                "Precision Stopwatch for tracking elapsed time in any activity.",
-                "Custom Countdown Timer: enter any duration from 1–60 minutes.",
-                "Visual red-alert color when under 60 seconds on Pomodoro and Countdown.",
-                "Zero installation required — runs entirely in browser with JavaScript intervals."
+                "Pomodoro timer: 25-minute focus, 5-minute and 15-minute breaks.",
+                "Countdown from 1 to 60 minutes.",
+                "Stopwatch that counts up in seconds.",
+                "A sound when a session or countdown ends.",
+                "All three can run at the same time.",
               ]}
-              faqs={[
-                {
-                  question: "What is the Pomodoro Technique?",
-                  answer: "The Pomodoro Technique is a time management method invented by Francesco Cirillo in the late 1980s. You work on a single task for 25 minutes (one 'Pomodoro'), then take a 5-minute break. After completing four Pomodoros, you take a longer 15–30 minute break."
-                },
-                {
-                  question: "Does the timer continue running if I switch browser tabs?",
-                  answer: "Yes, and accurately. The timers record a wall-clock timestamp rather than counting ticks, so the elapsed time is always derived from the real clock. Browsers throttle background tabs heavily — desktop Chrome drops to once a minute after a few minutes hidden, and mobile browsers suspend them outright — which makes a tick-counting timer finish late. Here throttling only means the on-screen digits refresh less often; the reading is correct the instant you return to the tab, and the completion chime still fires."
-                },
-                {
-                  question: "Can I customize the Pomodoro duration?",
-                  answer: "The default Pomodoro is set to the standard 25 minutes. If you need a custom duration, you can use the Countdown Timer card and set it to your preferred work interval."
-                }
-              ]}            />
+              faqs={answers.faqs.map((x) => ({ question: x.q, answer: x.a }))}
+            />
 
             <ToolGuide id="timer-tools" />
           </motion.div>

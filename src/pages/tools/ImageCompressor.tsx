@@ -23,6 +23,9 @@ import { SEOHead } from "@/components/SEOHead";
 import { getSEOConfig } from "@/lib/seo-config";
 import { ToolExplanation } from "@/components/ToolExplanation";
 import { ToolGuide } from "@/components/ToolGuide";
+import { toolAnswers } from "@/data/tool-answers";
+
+const answers = toolAnswers["image-compressor"];
 
 interface CompressedImage {
   original: File;
@@ -31,14 +34,23 @@ interface CompressedImage {
   compressedSize: number;
   compressionRatio: number;
   previewUrl: string;
-  outputType: string;
   outputExt: string;
+  /** True when compressing did not help and the original is kept. */
+  kept: boolean;
+  /** Set when a very large picture had to be made smaller, e.g. "4898 × 3265". */
+  resizedTo?: string;
 }
+
+const EXTENSIONS: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/webp": "webp",
+  "image/png": "png",
+};
 
 async function compressImage(
   file: File,
   quality: number // 0.0 – 1.0
-): Promise<{ blob: Blob; type: string; ext: string }> {
+): Promise<{ blob: Blob; ext: string; resizedTo?: string }> {
   return new Promise((resolve, reject) => {
     const img = new Image();
     const objectUrl = URL.createObjectURL(file);
@@ -61,6 +73,26 @@ async function compressImage(
       // ratio is preserved when the image had to be reduced.
       const draw = () => ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
 
+      const save = (type: string) =>
+        canvas.toBlob(
+          (blob) => {
+            canvas.width = canvas.height = 0;
+            if (!blob) {
+              reject(new Error("This browser could not save that image."));
+              return;
+            }
+            // Safari cannot write WebP and returns PNG instead, so name the
+            // file after what it is, not after what was asked for.
+            resolve({
+              blob,
+              ext: EXTENSIONS[blob.type] ?? "jpg",
+              resizedTo: fitted.scaled ? `${fitted.width} × ${fitted.height}` : undefined,
+            });
+          },
+          type,
+          quality,
+        );
+
       const isPng = file.type === "image/png";
       const isWebp = file.type === "image/webp";
 
@@ -71,44 +103,19 @@ async function compressImage(
         );
 
         if (transparent) {
-          // Keep as WebP with quality (supports transparency + lossy compression)
-          canvas.toBlob(
-            (b) => resolve({ blob: b!, type: "image/webp", ext: "webp" }),
-            "image/webp",
-            quality
-          );
+          save("image/webp"); // keeps the transparency
         } else {
-          // No transparency — flatten to white and compress as JPEG
-          const c2 = document.createElement("canvas");
-          c2.width = img.naturalWidth;
-          c2.height = img.naturalHeight;
-          const ctx2 = c2.getContext("2d")!;
-          ctx2.fillStyle = "#ffffff";
-          ctx2.fillRect(0, 0, c2.width, c2.height);
-          ctx2.drawImage(img, 0, 0);
-          c2.toBlob(
-            (b) => resolve({ blob: b!, type: "image/jpeg", ext: "jpg" }),
-            "image/jpeg",
-            quality
-          );
+          save("image/jpeg");
         }
       } else if (isWebp) {
         draw();
-        canvas.toBlob(
-          (b) => resolve({ blob: b!, type: "image/webp", ext: "webp" }),
-          "image/webp",
-          quality
-        );
+        save("image/webp");
       } else {
-        // JPEG / GIF / BMP / TIFF → JPEG with quality
+        // JPEG, GIF, BMP: anything transparent is placed on white.
         ctx.fillStyle = "#ffffff";
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         draw();
-        canvas.toBlob(
-          (b) => resolve({ blob: b!, type: "image/jpeg", ext: "jpg" }),
-          "image/jpeg",
-          quality
-        );
+        save("image/jpeg");
       }
     };
 
@@ -157,7 +164,22 @@ export default function ImageCompressor() {
   const processFiles = async (files: File[], q: number): Promise<CompressedImage[]> => {
     const results: CompressedImage[] = [];
     for (const file of files) {
-      const { blob, type, ext } = await compressImage(file, q);
+      let result: Awaited<ReturnType<typeof compressImage>>;
+      try {
+        result = await compressImage(file, q);
+      } catch {
+        // One unreadable file must not lose the others.
+        toast({
+          title: "Could not compress a file",
+          description: `This browser cannot open ${file.name}.`,
+          variant: "destructive",
+        });
+        continue;
+      }
+      // Never hand back a file larger than the one we were given.
+      const kept = result.blob.size >= file.size;
+      const blob = kept ? file : result.blob;
+      const ext = kept ? (/\.([^.]+)$/.exec(file.name)?.[1] ?? result.ext) : result.ext;
       const previewUrl = URL.createObjectURL(blob);
       const ratio = ((file.size - blob.size) / file.size) * 100;
       results.push({
@@ -167,8 +189,9 @@ export default function ImageCompressor() {
         compressedSize: blob.size,
         compressionRatio: ratio,
         previewUrl,
-        outputType: type,
         outputExt: ext,
+        kept,
+        resizedTo: kept ? undefined : result.resizedTo,
       });
     }
     return results;
@@ -181,7 +204,9 @@ export default function ImageCompressor() {
     try {
       const results = await processFiles(valid, quality[0]);
       setImages((prev) => [...prev, ...results]);
-      toast({ title: "Done", description: `${valid.length} image(s) compressed.` });
+      if (results.length > 0) {
+        toast({ title: "Done", description: `${results.length} image${results.length === 1 ? "" : "s"} ready.` });
+      }
     } catch {
       toast({ title: "Error", description: "Compression failed. Please try again.", variant: "destructive" });
     } finally {
@@ -193,10 +218,9 @@ export default function ImageCompressor() {
     if (!images.length) return;
     setRecompressing(true);
     try {
-      // Revoke old preview URLs
-      images.forEach((img) => URL.revokeObjectURL(img.previewUrl));
       const originals = images.map((i) => i.original);
       const results = await processFiles(originals, quality[0]);
+      images.forEach((img) => URL.revokeObjectURL(img.previewUrl));
       setImages(results);
       toast({ title: "Re-compressed", description: `All images re-compressed at ${Math.round(quality[0] * 100)}% quality.` });
     } catch {
@@ -248,7 +272,7 @@ export default function ImageCompressor() {
 
   const downloadImage = (img: CompressedImage) => {
     const baseName = img.original.name.replace(/\.[^.]+$/, "");
-    downloadBlob(img.compressed, `${baseName}-compressed.${img.outputExt}`);
+    downloadBlob(img.compressed, `${baseName}${img.kept ? "" : "-compressed"}.${img.outputExt}`);
   };
 
   // Browsers block a burst of programmatic downloads: Chrome prompts and then
@@ -276,9 +300,7 @@ export default function ImageCompressor() {
           >
             <div className="text-center mb-8">
               <h1 className="text-4xl font-bold text-foreground mb-4">Image Compressor</h1>
-              <p className="text-xl text-muted-foreground">
-                Compress images with precise quality control — no uploads, runs entirely in your browser
-              </p>
+              <p className="text-base md:text-xl text-muted-foreground">{answers.summary}</p>
             </div>
 
             {/* Settings */}
@@ -409,7 +431,7 @@ export default function ImageCompressor() {
                   <div className="space-y-3">
                     {images.map((img, index) => (
                       <div key={index} className="border rounded-lg p-4">
-                        <div className="flex items-center gap-4">
+                        <div className="flex flex-wrap items-center gap-4 sm:flex-nowrap">
                           <img
                             src={img.previewUrl}
                             alt={img.original.name}
@@ -426,6 +448,11 @@ export default function ImageCompressor() {
                                 .{img.outputExt}
                               </Badge>
                             </div>
+                            {img.resizedTo && (
+                              <p className="mt-1 text-xs text-muted-foreground">
+                                Resized to {img.resizedTo} pixels (16 megapixel limit)
+                              </p>
+                            )}
                             <div className="mt-2">
                               {img.compressionRatio > 0 ? (
                                 <div className="flex items-center gap-2">
@@ -441,13 +468,13 @@ export default function ImageCompressor() {
                                 </div>
                               ) : (
                                 <span className="text-yellow-600 text-xs">
-                                  File increased — image was already highly optimized
+                                  Kept your original: compressing at this quality did not make it smaller
                                 </span>
                               )}
                             </div>
                           </div>
 
-                          <div className="flex gap-2 flex-shrink-0">
+                          <div className="flex w-full justify-end gap-2 flex-shrink-0 sm:w-auto">
                             <Button size="sm" variant="outline" onClick={() => downloadImage(img)} title="Download">
                               <Download className="h-4 w-4" />
                             </Button>
@@ -465,40 +492,17 @@ export default function ImageCompressor() {
 
             <ToolExplanation
               title="Image Compressor"
-              description="Toolzaply's Image Compressor uses the browser's native Canvas API to compress images with true quality control. Unlike tools that target a fixed file size, this tool compresses strictly to the quality percentage you set — giving you predictable, consistent results. All processing is local; your images never leave your device."
-              howToUse={[
-                "Set the quality slider to your desired level (70–85% is recommended for web use).",
-                "Click the upload area or drag and drop your images.",
-                "Review the original vs compressed size and the savings percentage.",
-                "If you want to try a different quality level, adjust the slider and click 'Re-compress all'.",
-                "Download individual files or use 'Download All' to save everything at once.",
-              ]}
+              description={answers.summary}
+              howToUse={answers.steps.map((s) => `${s.title}: ${s.text}`)}
               features={[
-                "Canvas-based compression — quality slider directly controls output quality, not a file size target.",
-                "Re-compress button lets you change quality and re-process all images without re-uploading.",
-                "Transparent PNGs preserved — automatically outputs WebP (with transparency + lossy compression).",
-                "Non-transparent PNGs converted to JPEG for maximum size reduction.",
-                "Visual savings progress bar with exact percentage reduction per image.",
-                "Batch processing — compress multiple images simultaneously.",
+                "A quality slider from 5% to 100%.",
+                "Several images at once, each up to 20 MB.",
+                "See the size before and after for every image.",
+                "Change the quality and compress again without adding the files twice.",
+                "If compressing does not help, you get your original back.",
               ]}
-              faqs={[
-                {
-                  question: "Why does the quality slider actually work now?",
-                  answer: "Previously the tool used a library that overrode your quality setting with a 1 MB file-size target. Now it uses the browser's Canvas API directly, so 30% quality always produces a smaller file than 80% quality.",
-                },
-                {
-                  question: "What happens to PNG files?",
-                  answer: "PNG files with transparency are converted to WebP (which supports transparency AND lossy compression). PNG files without transparency are converted to JPEG, which achieves much better compression ratios.",
-                },
-                {
-                  question: "Are my images uploaded to any server?",
-                  answer: "No. Compression runs entirely in your browser using the Canvas API. Your files never leave your device.",
-                },
-                {
-                  question: "What quality setting should I use?",
-                  answer: "70–85% is the sweet spot for web images — visually indistinguishable from the original at a fraction of the file size. Use 90%+ for photos you'll print. Use 50–60% for thumbnails or previews where file size matters most.",
-                },
-              ]}            />
+              faqs={answers.faqs.map((x) => ({ question: x.q, answer: x.a }))}
+            />
 
             <ToolGuide id="imagecompressor" />
           </motion.div>

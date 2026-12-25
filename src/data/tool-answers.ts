@@ -437,4 +437,233 @@ export const toolAnswers: Record<string, ToolAnswers> = {
       },
     ],
   },
+  "text-converter": {
+    summary:
+      "Change uppercase to lowercase, or turn text into Title Case, Sentence case, camelCase, snake_case and seven other styles. Paste your text and every version appears at once, ready to copy. Free, with no account.",
+    stepsTitle: "How to Change Uppercase to Lowercase",
+    steps: [
+      {
+        title: "Paste your text",
+        text: "Type or paste it into the box. The word, character and line counts update as you type.",
+      },
+      {
+        title: "Find the version you need",
+        text: "All 12 styles are shown at the same time, so there is nothing to select.",
+      },
+      {
+        title: "Copy it",
+        text: "Click Copy next to lowercase, or next to any other style.",
+      },
+    ],
+    faqs: [
+      {
+        q: "How do I change capital letters to lowercase without retyping?",
+        a: "Paste the text into the box and copy the lowercase result. To keep a capital at the start of each sentence, copy Sentence case instead.",
+      },
+      {
+        q: "What is the difference between Title Case and Sentence case?",
+        a: "Title Case capitalizes the main words, as in The Lord of the Rings. Sentence case capitalizes only the first word of each sentence, as in The lord of the rings.",
+      },
+      {
+        q: "Does Sentence case keep names and the word I in capitals?",
+        a: "No. It cannot tell a name from an ordinary word, so names, acronyms and the word I become lowercase unless they start a sentence. Read the result and put those capitals back.",
+      },
+      {
+        q: "Which small words stay lowercase in Title Case?",
+        a: "Short words such as a, the, of and to stay lowercase unless they come first or last. Style guides differ on longer words such as from and with, so check yours if the rules matter.",
+      },
+      {
+        q: "How do I convert camelCase to snake_case?",
+        a: "Paste the name, such as userProfileId, and copy the snake_case result: user_profile_id. A new word starts at each capital letter, space or punctuation mark.",
+      },
+      {
+        q: "Does it work with accents and other alphabets?",
+        a: "Yes. The writing styles keep accented letters. The code styles, such as snake_case, remove accents from Latin letters, so café becomes cafe. Scripts without capitals, such as Hindi and Arabic, have no upper or lower case to change.",
+      },
+    ],
+  },
+  "markdown-editor": {
+    summary:
+      "Write Markdown on one side and see the formatted page on the other as you type. Tables, task lists and code blocks work. Your text is saved in your browser, and you can download it as .md, .txt or .html. Free, with no login.",
+    stepsTitle: "How to Use the Online Markdown Editor",
+    steps: [
+      {
+        title: "Start typing",
+        text: "Write or paste Markdown in the editor. The cheat sheet on the page shows the common symbols.",
+      },
+      {
+        title: "Check the preview",
+        text: "The formatted version updates as you type.",
+      },
+      {
+        title: "Download a copy",
+        text: "Choose .md to keep the Markdown, .txt for plain text, or .html for a web page.",
+      },
+    ],
+    faqs: [
+      {
+        q: "Is my text saved automatically?",
+        a: "Yes, in this browser on this device, shortly after you stop typing. It is not sent to us and does not appear on your other devices. Clearing your browser data deletes it, so download anything important.",
+      },
+      {
+        q: "How do I convert Markdown to HTML?",
+        a: "Paste the Markdown and click .html. You get a complete web page with simple styling that opens in any browser.",
+      },
+      {
+        q: "Does it support tables and task lists?",
+        a: "Yes. It follows GitHub Flavored Markdown, so tables, task lists, strikethrough, footnotes and fenced code blocks all work. Code is shown without syntax coloring.",
+      },
+      {
+        q: "Can I use HTML tags in my Markdown?",
+        a: "No. HTML tags are not run, which keeps pasted text from executing scripts on the page. Use Markdown symbols instead.",
+      },
+      {
+        q: "Can I open an existing .md file?",
+        a: "There is no file button. Open the file in any text editor, copy the contents and paste them here.",
+      },
+      {
+        q: "Can I add pictures?",
+        a: "Yes, if they are already online. Write ![description](https://address-of-the-picture). You cannot add a picture from your device.",
+      },
+    ],
+  },
+  "timer-tools": {
+    summary:
+      "A Pomodoro timer with 25-minute focus sessions and 5 or 15 minute breaks, plus a countdown and a stopwatch. A sound plays when time is up. Free, with nothing to install, and it keeps correct time in a background tab.",
+    stepsTitle: "How to Use the Pomodoro Timer",
+    steps: [
+      {
+        title: "Choose one task and start",
+        text: "Leave the timer on Focus and press the play button. It counts down from 25 minutes.",
+      },
+      {
+        title: "Take a short break",
+        text: "When you hear the sound, choose Short break and press play for 5 minutes.",
+      },
+      {
+        title: "Repeat",
+        text: "After four focus sessions, choose Long break for 15 minutes.",
+      },
+    ],
+    faqs: [
+      {
+        q: "Does the break start by itself?",
+        a: "No. Choose Short break or Long break and press play. The timer does not count your sessions, so keep a tally on paper.",
+      },
+      {
+        q: "Will it work if I switch to another tab?",
+        a: "Yes. The time left is worked out from the clock, so it stays correct. The sound needs the tab open and the device awake. Phones often pause pages when the screen locks, so use the phone's own alarm for anything important.",
+      },
+      {
+        q: "Can I set my own time?",
+        a: "Yes, with the Countdown timer. Enter 1 to 60 whole minutes. The Pomodoro lengths are fixed at 25, 5 and 15 minutes.",
+      },
+      {
+        q: "Does the stopwatch record laps?",
+        a: "No. It counts up in seconds, and you can pause, resume and reset it. It shows no hundredths, so it is not suited to timing races.",
+      },
+      {
+        q: "Why can I not hear the sound?",
+        a: "Check that the tab is not muted and that the device volume is up. Run a 1-minute countdown to test it before you rely on it.",
+      },
+      {
+        q: "What happens if I close or refresh the page?",
+        a: "The timer stops and resets. Keep the tab open until it finishes.",
+      },
+    ],
+  },
+  "image-compressor": {
+    summary:
+      "Make JPG, PNG and WebP images smaller with a quality slider, and compare the size before and after. Add several at once, up to 20 MB each. Free, with no account, and your images are not uploaded.",
+    stepsTitle: "How to Compress an Image",
+    steps: [
+      {
+        title: "Add your images",
+        text: "Choose or drop one or more pictures. They are compressed straight away.",
+      },
+      {
+        title: "Adjust the quality",
+        text: "Start at about 80%. If the picture still looks good, try 70% and compress again.",
+      },
+      {
+        title: "Compare and download",
+        text: "Check the new size and look closely at the picture before you download it.",
+      },
+    ],
+    faqs: [
+      {
+        q: "Which quality setting should I use?",
+        a: "About 80% suits most photos. In our test, a 1.6 MB photo saved again at 80% as a JPEG came out 77% smaller. Lower settings saved much less extra space and lost more detail.",
+      },
+      {
+        q: "Does compressing reduce quality?",
+        a: "Yes, a little, because some detail is removed for good. At 70 to 80% it is often hard to see in a photo. Keep your original file.",
+      },
+      {
+        q: "Why did my PNG become a JPG or WebP?",
+        a: "The quality slider needs a format that supports it, and PNG does not. A PNG with transparency becomes WebP, which keeps the transparency. Any other PNG becomes a JPG. If your browser cannot write WebP, the file stays a PNG.",
+      },
+      {
+        q: "Why did my image not get smaller?",
+        a: "It was probably compressed already, or it is a simple graphic that its format stores well. If the new version would be larger, you get your original file back.",
+      },
+      {
+        q: "Does it change the size in pixels?",
+        a: "Only for very large pictures. Anything over 16 megapixels is scaled down to fit, and the page tells you the new size. There is no resize control.",
+      },
+      {
+        q: "Is the photo's location removed?",
+        a: "Yes, when the image is compressed: the new file has no camera or location data. If you are given your original back, that data is still in it.",
+      },
+      {
+        q: "Can I compress an animated GIF?",
+        a: "No. Only one frame would be saved, as a still picture.",
+      },
+    ],
+  },
+  "age-calculator": {
+    summary:
+      "Enter a date of birth to get the exact age in years, months and days. You also see the total days lived, the weekday of birth, the zodiac sign and the days until the next birthday. Free, and the date is not sent to us.",
+    stepsTitle: "How to Calculate Your Age",
+    steps: [
+      {
+        title: "Enter the date of birth",
+        text: "Pick it from the calendar or type it in.",
+      },
+      {
+        title: "Calculate",
+        text: "Click the button to see the age as of today.",
+      },
+      {
+        title: "Read the details",
+        text: "Below the age are the total days, the weekday of birth, the zodiac sign and the days to the next birthday.",
+      },
+    ],
+    faqs: [
+      {
+        q: "How is my age in years, months and days worked out?",
+        a: "It counts the full months since the date of birth, then the days left over. For example, from 31 January to 1 March is 1 month and 1 day, because February has no 31st and its last day completes the month.",
+      },
+      {
+        q: "What if I was born on 29 February?",
+        a: "In years without a 29 February, this calculator counts 28 February as the birthday. The law differs by country: the UK, for example, uses 1 March.",
+      },
+      {
+        q: "How many days old am I?",
+        a: "Enter your date of birth and look at the total days. Leap days are included.",
+      },
+      {
+        q: "Can I find my age on another date?",
+        a: "No. The result is always for today, by the clock on your device. A future date of birth gives an error.",
+      },
+      {
+        q: "Can I use it to check a legal age limit?",
+        a: "Use it as a guide only. Rules on when an age is reached differ between countries and contracts, so check with the organization that sets the limit.",
+      },
+      {
+        q: "Are the hours and minutes exact?",
+        a: "No. They are counted from midnight at the start of the birth date, because the tool does not ask for a time of birth.",
+      },
+    ],
+  },
 };

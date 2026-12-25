@@ -44,6 +44,16 @@ describe("non-ASCII text is preserved, not deleted", () => {
   });
 });
 
+describe("letters outside the Latin alphabet stay whole", () => {
+  it.each([
+    ["Мой дом", "мой_дом"],
+    ["हिन्दी भाषा", "हिन्दी_भाषा"],
+    ["がぎ ぐ", "がぎ_ぐ"],
+  ])("snake_case(%j) === %j", (input, expected) => {
+    expect(toSnakeCase(input)).toBe(expected);
+  });
+});
+
 describe("toTitleCase", () => {
   it("keeps stop words lowercase except first and last", () => {
     expect(toTitleCase("a tale of the city")).toBe("A Tale of the City");
@@ -59,6 +69,24 @@ describe("toTitleCase", () => {
     expect(toTitleCase("well-known fact")).toBe("Well-Known Fact");
   });
 
+  it("converts text that is all capitals", () => {
+    expect(toTitleCase("HELLO WORLD OF TEXT")).toBe("Hello World of Text");
+    expect(toTitleCase("NASA")).toBe("NASA");
+  });
+
+  it("starts again after a sentence, a colon and a new line", () => {
+    expect(toTitleCase("stop here. the end: a story\nthe start")).toBe("Stop Here. The End: A Story\nThe Start");
+  });
+
+  it("keeps contractions together in code styles", () => {
+    expect(toSnakeCase("don't stop")).toBe("dont_stop");
+  });
+
+  it("leaves contractions alone and looks past quotes and brackets", () => {
+    expect(toTitleCase("don't stop, we're here")).toBe("Don't Stop, We're Here");
+    expect(toTitleCase('"hello" (world) 3rd')).toBe('"Hello" (World) 3rd');
+  });
+
   it("preserves the original spacing", () => {
     expect(toTitleCase("a  b")).toBe("A  B");
   });
@@ -67,6 +95,10 @@ describe("toTitleCase", () => {
 describe("toSentenceCase", () => {
   it("capitalises each new line", () => {
     expect(toSentenceCase("line one\nline two")).toBe("Line one\nLine two");
+  });
+
+  it("looks past quotes and brackets", () => {
+    expect(toSentenceCase('HE SAID. "WHY NOT?" (YES.) OK')).toBe('He said. "Why not?" (Yes.) Ok');
   });
 
   it("capitalises after terminal punctuation", () => {

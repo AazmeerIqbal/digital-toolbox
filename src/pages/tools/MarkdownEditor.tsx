@@ -20,8 +20,34 @@ import { SEOHead } from "@/components/SEOHead";
 import { getSEOConfig } from "@/lib/seo-config";
 import { ToolExplanation } from "@/components/ToolExplanation";
 import { ToolGuide } from "@/components/ToolGuide";
+import { toolAnswers } from "@/data/tool-answers";
+
+const answers = toolAnswers["markdown-editor"];
 
 const STORAGE_KEY = "markdown-content";
+
+function toHtmlDocument(body: string, markdown: string): string {
+  const heading = /^#\s+(.+)$/m.exec(markdown)?.[1] ?? "Document";
+  const title = heading.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c] ?? c);
+  return `<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${title}</title>
+<style>
+body { font-family: system-ui, sans-serif; line-height: 1.6; max-width: 46rem; margin: 2rem auto; padding: 0 1rem; }
+pre { background: #f4f4f5; padding: 1rem; overflow: auto; }
+table { border-collapse: collapse; } th, td { border: 1px solid #ccc; padding: 0.4rem 0.7rem; }
+blockquote { border-left: 4px solid #ccc; margin-left: 0; padding-left: 1rem; } img { max-width: 100%; }
+</style>
+</head>
+<body>
+${body}
+</body>
+</html>
+`;
+}
 
 export default function MarkdownEditor() {
   const seoConfig = getSEOConfig("markdown-editor");
@@ -32,6 +58,7 @@ export default function MarkdownEditor() {
   // document; React renders the editor first and the preview when idle.
   const deferredMarkdown = useDeferredValue(markdown);
   const loaded = useRef(false);
+  const previewRef = useRef<HTMLDivElement>(null);
   const [mobilePane, setMobilePane] = useState<"editor" | "preview">("editor");
 
   useEffect(() => {
@@ -73,6 +100,9 @@ export default function MarkdownEditor() {
   };
 
   const downloadAsMarkdown = () => downloadText(markdown, "document.md", "text/markdown");
+  // Exports what the preview shows, which React has already made safe.
+  const downloadAsHtml = () =>
+    downloadText(toHtmlDocument(previewRef.current?.innerHTML ?? "", markdown), "document.html", "text/html");
   const downloadAsText = () => downloadText(markdown, "document.txt", "text/plain");
 
   return (
@@ -91,9 +121,7 @@ export default function MarkdownEditor() {
               <h1 className="text-4xl font-bold text-foreground mb-4">
                 Markdown Notepad
               </h1>
-              <p className="text-xl text-muted-foreground">
-                Write and preview markdown with live rendering
-              </p>
+              <p className="text-base md:text-xl text-muted-foreground">{answers.summary}</p>
             </div>
 
             {/* Below lg the two 600px panes stacked, so the preview began
@@ -123,7 +151,7 @@ export default function MarkdownEditor() {
                   <CardDescription>
                     Write your markdown content here
                   </CardDescription>
-                  <div className="flex gap-2">
+                  <div className="flex flex-wrap gap-2">
                     <Button size="sm" onClick={saveToLocalStorage}>
                       {saved ? (
                         <Check className="mr-2 h-4 w-4" />
@@ -147,6 +175,15 @@ export default function MarkdownEditor() {
                     >
                       <Download className="mr-2 h-4 w-4" />
                       .txt
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={downloadAsHtml}
+                      disabled={!markdown.trim()}
+                    >
+                      <Download className="mr-2 h-4 w-4" />
+                      .html
                     </Button>
                   </div>
                 </CardHeader>
@@ -186,9 +223,9 @@ Write your markdown here...
                 </CardHeader>
                 <CardContent className="flex-1 min-h-0 pb-6">
                   <div
+                    ref={previewRef}
                     role="region"
                     aria-label="Rendered preview"
-                    aria-live="polite"
                     className="h-full overflow-auto p-4 bg-muted/30 rounded-lg prose prose-sm dark:prose-invert max-w-none break-words"
                   >
                     {deferredMarkdown ? (
@@ -242,41 +279,41 @@ Write your markdown here...
                     <h4 className="font-semibold mb-2">Divider</h4>
                     <code className="text-xs">---</code>
                   </div>
+                  <div>
+                    <h4 className="font-semibold mb-2">Table</h4>
+                    <code className="text-xs">
+                      | A | B |<br />| --- | --- |<br />| 1 | 2 |
+                    </code>
+                  </div>
+                  <div>
+                    <h4 className="font-semibold mb-2">Task list</h4>
+                    <code className="text-xs">
+                      - [ ] to do<br />- [x] done
+                    </code>
+                  </div>
+                  <div>
+                    <h4 className="font-semibold mb-2">Code block</h4>
+                    <code className="text-xs">
+                      ```<br />code here<br />```
+                    </code>
+                  </div>
                 </div>
               </CardContent>
             </Card>
 
             <ToolExplanation
               title="Markdown Notepad"
-              description="Toolzaply's free online Markdown Notepad is a browser-based writing environment that renders Markdown syntax into live HTML preview in real time. It is ideal for developers writing documentation, technical bloggers drafting posts, and students taking structured notes. Your work is auto-saved to your local browser storage between sessions, so you never lose progress. There is no account, no cloud sync, and no data tracking — your drafts stay completely private on your device."
-              howToUse={[
-                "Start typing in the left-hand 'Editor' panel using standard Markdown syntax.",
-                "Watch the right-hand 'Preview' panel render your formatted document live.",
-                "Click 'Save' to persist your current content into your browser's local storage.",
-                "Click '.md' to export a standard Markdown file, or '.txt' to save as plain text.",
-                "Content is automatically reloaded from local storage when you revisit the page."
-              ]}
+              description={answers.summary}
+              howToUse={answers.steps.map((s) => `${s.title}: ${s.text}`)}
               features={[
-                "Live dual-pane rendering: editor on the left, real-time preview on the right.",
-                "Supports headings (H1–H3), bold, italic, and hyperlinks out of the box.",
-                "Persistent local browser storage so your drafts survive page refreshes.",
-                "Export to .md or .txt format with a single click.",
-                "No account required, no cloud upload, zero data collection."
+                "Preview that updates as you type.",
+                "Headings, lists, links, images, quotes and code.",
+                "Tables, task lists, strikethrough and footnotes, as on GitHub.",
+                "Saved in your browser as you type.",
+                "Download as .md, .txt or .html.",
               ]}
-              faqs={[
-                {
-                  question: "Does the Markdown Notepad support tables and code blocks?",
-                  answer: "The built-in renderer currently supports headings, bold, italic, links, and line breaks. For advanced Markdown features like tables and fenced code blocks, you can export the file and render it in a full Markdown engine like VS Code or GitHub."
-                },
-                {
-                  question: "Will I lose my content if I close the browser tab?",
-                  answer: "Not if you click 'Save' first. Your content is stored using the browser's localStorage API, which persists between sessions on the same device and browser."
-                },
-                {
-                  question: "Can I import an existing .md file into the editor?",
-                  answer: "Currently the editor accepts manual input or pasting. You can open your .md file in any text editor, copy its contents, and paste them directly into the Toolzaply Markdown Notepad."
-                }
-              ]}            />
+              faqs={answers.faqs.map((x) => ({ question: x.q, answer: x.a }))}
+            />
 
             <ToolGuide id="markdown-editor" />
           </motion.div>

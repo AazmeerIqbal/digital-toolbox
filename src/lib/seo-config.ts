@@ -236,9 +236,9 @@ export const seoConfigs: Record<string, SEOConfig> = {
 
 
   "text-converter": {
-    title: "Text Case Converter — UPPERCASE, lowercase, camelCase, snake_case Free",
+    title: "Uppercase to Lowercase Converter — Free Text Case Tool",
     description:
-      "Instantly convert text to UPPERCASE, lowercase, Title Case, camelCase, snake_case, kebab-case, and more. Free online text case changer — paste and convert in one click.",
+      "Change uppercase to lowercase, or get Title Case, Sentence case, camelCase and snake_case. Paste once and copy any of 12 styles. Free, no sign-up.",
     keywords: [
       "text case converter",
       "uppercase converter online",
@@ -253,30 +253,23 @@ export const seoConfigs: Record<string, SEOConfig> = {
       "change text case online free",
       "string case converter",
       "capitalize text online",
-      "toggle case converter",
       "text case changer tool",
     ],
-    ogTitle: "Text Case Converter — UPPER, lower, camelCase, snake_case & More",
+    ogTitle: "Uppercase to Lowercase Converter — Free Text Case Tool",
     ogDescription:
-      "Convert text case online in one click: uppercase, lowercase, title case, camelCase, snake_case, kebab-case. Free, instant, no sign-up.",
+      "Paste text once and copy it in 12 styles, from lowercase and Title Case to camelCase and snake_case. Free, no sign-up.",
     ogImage: siteConfig.ogImage,
     canonical: `${siteConfig.url}/tools/text-converter`,
     structuredData: [
       softwareApp(
         "Text Case Converter",
-        "Free online text case converter. Transform text to uppercase, lowercase, title case, camelCase, snake_case, kebab-case, and more in one click.",
+        "Free online text case converter. Shows your text in 12 styles at once, including uppercase, lowercase, title case, sentence case, camelCase and snake_case.",
         "/tools/text-converter",
         "UtilityApplication",
-        ["UPPERCASE converter", "lowercase converter", "Title Case converter", "camelCase converter", "snake_case converter", "kebab-case converter", "Sentence case converter"]
+        ["Uppercase to lowercase", "Title Case and Sentence case", "camelCase and PascalCase", "snake_case and kebab-case", "CONSTANT_CASE, dot.case and Train-Case", "Word, character and line counts", "Remove extra spaces"]
       ),
       breadcrumb("Text Case Converter", "/tools/text-converter"),
-      faqSchema([
-        { q: "How do I convert text to uppercase online?", a: "Paste your text into the Text Case Converter on Toolzaply and click 'UPPERCASE'. Your text converts instantly — no sign-up required." },
-        { q: "What is the difference between camelCase and snake_case?", a: "camelCase writes compound words with no spaces and each new word capitalised (e.g. helloWorld). snake_case uses underscores between words in lowercase (e.g. hello_world). Both are common in programming." },
-        { q: "Can I convert a full paragraph to title case?", a: "Yes. Paste any length of text and select 'Title Case'. Every major word will be capitalised according to standard title-case rules." },
-        { q: "Does the text converter work with special characters?", a: "Yes. The converter handles Unicode text including accented characters, numbers, and punctuation, and only changes the alphabetical casing." },
-        { q: "How do I convert a variable name from camelCase to snake_case?", a: "Paste the camelCase text into the converter and select snake_case. The tool splits on capital letters and word boundaries, then joins with underscores in lowercase." },
-      ]),
+      faqSchema(toolAnswers["text-converter"].faqs),
     ],
   },
 
@@ -372,9 +365,9 @@ export const seoConfigs: Record<string, SEOConfig> = {
   },
 
   "markdown-editor": {
-    title: "Markdown Editor Online — Live Preview, Free, No Login",
+    title: "Online Markdown Editor with Live Preview — Free, No Login",
     description:
-      "Free online Markdown editor with real-time live preview. Write Markdown and see HTML output instantly. Auto-saves to browser, export to HTML. No account needed.",
+      "Write Markdown online and see it formatted as you type. Tables, task lists, autosave in your browser, and .md, .txt or .html download. No login.",
     keywords: [
       "markdown editor online",
       "markdown live preview",
@@ -388,31 +381,23 @@ export const seoConfigs: Record<string, SEOConfig> = {
       "markdown converter online",
       "markdown cheat sheet editor",
       "github flavored markdown editor",
-      "markdown wysiwyg online",
-      "best online markdown editor",
       "markdown text editor browser",
     ],
-    ogTitle: "Free Online Markdown Editor with Live Preview — No Login",
+    ogTitle: "Online Markdown Editor with Live Preview — Free, No Login",
     ogDescription:
-      "Write Markdown and see the HTML preview in real time. Auto-saves in your browser. Free, no account, no ads on the writing surface.",
+      "Write Markdown and see it formatted as you type. Saved in your browser. Download as .md, .txt or .html. Free, no login.",
     ogImage: siteConfig.ogImage,
     canonical: `${siteConfig.url}/tools/markdown-editor`,
     structuredData: [
       softwareApp(
         "Markdown Editor",
-        "Free online Markdown editor with real-time live preview, auto-save to localStorage, and HTML export. No registration required.",
+        "Free online Markdown editor with live preview, automatic saving in your browser, and .md, .txt and .html download.",
         "/tools/markdown-editor",
         "ProductivityApplication",
-        ["Real-time Markdown preview", "Auto-save to browser storage", "Export to HTML", "Supports GFM (GitHub Flavored Markdown)", "Syntax: headings, bold, italic, tables, code blocks, lists"]
+        ["Live preview", "Tables, task lists, strikethrough and footnotes", "Automatic saving in your browser", "Download as .md, .txt or .html", "Markdown cheat sheet"]
       ),
       breadcrumb("Markdown Editor", "/tools/markdown-editor"),
-      faqSchema([
-        { q: "What is a Markdown editor and why use one?", a: "A Markdown editor lets you write plain text with simple formatting symbols (like # for headings, **text** for bold) and see it rendered as formatted HTML in real time. It's used for README files, documentation, blog posts, and notes." },
-        { q: "Does the online Markdown editor save my work?", a: "Yes. Toolzaply's Markdown editor automatically saves your content to your browser's localStorage, so your text is preserved when you refresh or reopen the page." },
-        { q: "Can I export my Markdown as HTML?", a: "Yes. Click the Export button to download your Markdown rendered as an HTML file that you can open in any browser or integrate into a website." },
-        { q: "Does the Markdown editor support tables and code blocks?", a: "Yes. The editor supports GitHub Flavored Markdown (GFM) including fenced code blocks (```), tables, task lists, strikethrough, blockquotes, and inline code." },
-        { q: "Is this Markdown editor free to use without an account?", a: "Yes. No sign-up, no email, no password required. Open the page and start writing immediately." },
-      ]),
+      faqSchema(toolAnswers["markdown-editor"].faqs),
     ],
   },
 
@@ -456,7 +441,7 @@ export const seoConfigs: Record<string, SEOConfig> = {
   "timer-tools": {
     title: "Pomodoro Timer Online — Free Countdown Timer & Stopwatch",
     description:
-      "Free online Pomodoro timer (25/5 min), countdown timer, and stopwatch. Boost focus with timed work sessions. No app install, works in any browser tab.",
+      "Free Pomodoro timer with 25-minute focus sessions and 5 or 15 minute breaks, plus a countdown and stopwatch. A sound plays when time is up.",
     keywords: [
       "pomodoro timer online free",
       "25 minute timer",
@@ -471,30 +456,23 @@ export const seoConfigs: Record<string, SEOConfig> = {
       "5 minute break timer",
       "productivity timer online",
       "free countdown clock online",
-      "interval timer online",
       "time management tool online",
     ],
-    ogTitle: "Free Pomodoro Timer, Countdown & Stopwatch Online",
+    ogTitle: "Pomodoro Timer Online — Free Countdown Timer & Stopwatch",
     ogDescription:
-      "Boost your focus with the Pomodoro technique (25 min work / 5 min break), countdown timer, and stopwatch — free in your browser, no install.",
+      "25-minute focus sessions, 5 and 15 minute breaks, a countdown and a stopwatch. Free, with nothing to install.",
     ogImage: siteConfig.ogImage,
     canonical: `${siteConfig.url}/tools/timer-tools`,
     structuredData: [
       softwareApp(
         "Pomodoro Timer & Stopwatch",
-        "Free online Pomodoro timer, countdown timer, and stopwatch for focused work sessions and time tracking. No installation required.",
+        "Free online Pomodoro timer with focus and break sessions, a countdown timer and a stopwatch.",
         "/tools/timer-tools",
         "ProductivityApplication",
-        ["Pomodoro timer (25 min work / 5 min break)", "Custom countdown timer", "Stopwatch with lap times", "Audio notification on completion", "Works offline in browser"]
+        ["25-minute focus timer", "5-minute and 15-minute breaks", "Countdown from 1 to 60 minutes", "Stopwatch", "Sound when time is up", "Keeps correct time in a background tab"]
       ),
       breadcrumb("Pomodoro Timer", "/tools/timer-tools"),
-      faqSchema([
-        { q: "What is the Pomodoro Technique?", a: "The Pomodoro Technique is a time management method where you work for 25 minutes, then take a 5-minute break. After 4 'Pomodoros' you take a longer 15–30 minute break. It improves focus and reduces mental fatigue." },
-        { q: "How do I use the Pomodoro timer on Toolzaply?", a: "Open the Timer Tools page, select the Pomodoro tab, and click Start. The timer counts down 25 minutes and alerts you when it's time for a break. Click again to start the 5-minute break timer." },
-        { q: "Can I set a custom countdown duration?", a: "Yes. Switch to the Countdown tab, enter any duration in hours, minutes, and seconds, and click Start. An alert sounds when the time is up." },
-        { q: "Does the stopwatch support lap times?", a: "Yes. The stopwatch records lap times each time you press the Lap button so you can track split times during workouts, races, or timed tasks." },
-        { q: "Will the timer work if I switch to another browser tab?", a: "Yes. The timer continues running in the background and will alert you when the session ends, even if you are viewing a different tab." },
-      ]),
+      faqSchema(toolAnswers["timer-tools"].faqs),
     ],
   },
 
@@ -577,14 +555,13 @@ export const seoConfigs: Record<string, SEOConfig> = {
   },
 
   "image-compressor": {
-    title: "Free Image Compressor — Compress PNG, JPG, WebP Locally | Toolzaply",
+    title: "Free Image Compressor — Reduce JPG, PNG & WebP Size",
     description:
-      "Compress and reduce image file sizes by up to 90% without visible quality loss. Runs 100% locally in your browser — zero server uploads, no file size limits.",
+      "Make JPG, PNG and WebP images smaller with a quality slider and see the size before and after. Free, no sign-up, and your images are not uploaded.",
     keywords: [
       "compress image locally in browser",
       "compress image online free",
       "reduce image size online",
-      "image compressor without quality loss",
       "jpg compressor online free",
       "png compressor online",
       "reduce photo size online free",
@@ -598,59 +575,29 @@ export const seoConfigs: Record<string, SEOConfig> = {
       "local data processing image compression",
       "shrink image file size online",
     ],
-    ogTitle: "Free Image Compressor — Compress PNG, JPG, WebP Locally",
+    ogTitle: "Free Image Compressor — Reduce JPG, PNG & WebP Size",
     ogDescription:
-      "Compress JPG, PNG, WebP images online without losing quality. Reduce file size by up to 90%. No upload, no sign-up, instant download.",
+      "Reduce JPG, PNG and WebP file size with a quality slider. Your images stay on your device. Free, no sign-up.",
     ogImage: siteConfig.ogImage,
     canonical: `${siteConfig.url}/tools/image-compressor`,
     structuredData: [
       softwareApp(
         "Image Compressor",
-        "Free online image compressor. Reduce JPG, PNG, and WebP file sizes by up to 90% without visible quality loss, entirely in your browser.",
+        "Free online image compressor for JPG, PNG and WebP. Choose the quality and compare sizes, entirely in your browser.",
         "/tools/image-compressor",
         "UtilityApplication",
-        [
-          "JPG/JPEG compression",
-          "PNG compression",
-          "WebP compression",
-          "Up to 90% size reduction",
-          "Batch compression",
-          "Quality slider control",
-          "100% local client-side processing",
-          "No file upload to server",
-        ]
+        ["JPG, PNG and WebP input", "Quality slider", "Several images at once", "Size before and after", "Returns your original if compressing does not help", "No file upload to server"]
       ),
       breadcrumb("Image Compressor", "/tools/image-compressor"),
-      faqSchema([
-        {
-          q: "How do I compress an image without losing quality or uploading it to a server?",
-          a: "Upload your image to the Image Compressor on Toolzaply. All compression algorithms execute inside your browser's memory without sending bytes across the web, preserving maximum visual fidelity while reducing file size by 50–90%.",
-        },
-        {
-          q: "What image formats can I compress on Toolzaply?",
-          a: "Toolzaply supports JPG/JPEG, PNG, and WebP image compression. All processing happens in your browser — your images are never uploaded to any server.",
-        },
-        {
-          q: "How much can I reduce an image file size?",
-          a: "Typically 40–90% depending on the original image and the quality setting. A 5MB JPG can often be reduced to under 500KB with minimal visible quality change.",
-        },
-        {
-          q: "Can I compress multiple images at once?",
-          a: "Yes. Select multiple images when uploading and the tool compresses each one individually, allowing you to download them all.",
-        },
-        {
-          q: "Is my image data private when using Toolzaply's compressor?",
-          a: "Yes. All image compression happens locally in your browser using JavaScript. Your images are never sent to any server, ensuring complete privacy.",
-        },
-      ]),
+      faqSchema(toolAnswers["image-compressor"].faqs),
     ],
   },
 
 
   "age-calculator": {
-    title: "Age Calculator — How Old Am I? Calculate Exact Age Free",
+    title: "Age Calculator — Exact Age in Years, Months and Days",
     description:
-      "Calculate your exact age in years, months, days, hours, and minutes from your date of birth. Find your zodiac sign and days until your next birthday. Free, instant.",
+      "Find your exact age in years, months and days from your date of birth, plus total days lived, weekday of birth and days to your next birthday. Free.",
     keywords: [
       "age calculator",
       "how old am i calculator",
@@ -662,33 +609,25 @@ export const seoConfigs: Record<string, SEOConfig> = {
       "how many days old am i",
       "zodiac sign calculator by birthday",
       "days until my birthday",
-      "age difference calculator",
-      "how old will i be calculator",
       "calculate age online free",
       "age calculator years and months",
       "age finder by date of birth",
     ],
-    ogTitle: "Age Calculator — How Old Am I? Exact Age in Years, Months & Days",
+    ogTitle: "Age Calculator — Exact Age in Years, Months and Days",
     ogDescription:
-      "Enter your date of birth and instantly find out your exact age, zodiac sign, days until your next birthday, and more. Free online age calculator.",
+      "Enter a date of birth to see the exact age, total days lived, zodiac sign and days until the next birthday. Free.",
     ogImage: siteConfig.ogImage,
     canonical: `${siteConfig.url}/tools/age-calculator`,
     structuredData: [
       softwareApp(
         "Age Calculator",
-        "Free online age calculator. Find your exact age in years, months, days, hours, and minutes from your date of birth, along with your zodiac sign and days to next birthday.",
+        "Free online age calculator. Find an exact age in years, months and days, with total days, weekday of birth, zodiac sign and days to the next birthday.",
         "/tools/age-calculator",
         "UtilityApplication",
-        ["Exact age in years, months, days", "Age in total hours and minutes", "Zodiac sign calculation", "Days until next birthday", "Works for any date of birth", "Instant result"]
+        ["Age in years, months and days", "Total days, hours and minutes", "Weekday of birth", "Days until next birthday", "Western zodiac sign"]
       ),
       breadcrumb("Age Calculator", "/tools/age-calculator"),
-      faqSchema([
-        { q: "How do I calculate my exact age from my date of birth?", a: "Enter your date of birth in the Age Calculator on Toolzaply and click Calculate. You'll instantly see your age broken down into years, months, days, hours, and even minutes." },
-        { q: "Can the age calculator tell me how many days old I am?", a: "Yes. The calculator shows your age in total days (and hours/minutes) in addition to years, months, and days." },
-        { q: "How do I find my zodiac sign by birthday?", a: "The Age Calculator automatically displays your Western zodiac sign based on your date of birth. For example, born between March 21 – April 19 means you are an Aries." },
-        { q: "How many days are left until my next birthday?", a: "The calculator shows a countdown in days to your next birthday after you enter your date of birth." },
-        { q: "Can I calculate the age of someone born in a different year?", a: "Yes. The calculator works for any date of birth — past or future — and handles leap years automatically." },
-      ]),
+      faqSchema(toolAnswers["age-calculator"].faqs),
     ],
   },
 

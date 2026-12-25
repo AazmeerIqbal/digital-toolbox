@@ -20,7 +20,12 @@ const isAcronym = (word: string) => /^[\p{Lu}\p{N}]{2,}$/u.test(word);
 
 /** Strip diacritics so `café` folds to `cafe` rather than losing the `é`. */
 export function foldDiacritics(text: string): string {
-  return text.normalize("NFKD").replace(/\p{Diacritic}/gu, "");
+  // Latin letters only: in other scripts the mark is part of the letter, and
+  // removing it turned й into и and broke Hindi and Japanese words.
+  return text
+    .normalize("NFKD")
+    .replace(/(\p{Script=Latin})\p{M}+/gu, "$1")
+    .normalize("NFC");
 }
 
 /**
@@ -29,22 +34,30 @@ export function foldDiacritics(text: string): string {
  */
 export function tokenize(text: string): string[] {
   return text
+    // don't becomes dont, not don + t.
+    .replace(/(\p{L})['’](?=\p{L})/gu, "$1")
     // Insert a boundary at lower->upper and at acronym->Word transitions.
     .replace(/([\p{Ll}\p{N}])(\p{Lu})/gu, "$1 $2")
     .replace(/(\p{Lu}+)(\p{Lu}\p{Ll})/gu, "$1 $2")
-    .split(/[^\p{L}\p{N}]+/u)
+    // Vowel signs (\p{M}) belong to the word in Hindi and similar scripts.
+    .split(/[^\p{L}\p{M}\p{N}]+/u)
     .filter(Boolean);
 }
 
 export const toUpper = (text: string) => text.toUpperCase();
 export const toLower = (text: string) => text.toLowerCase();
 
+const contentCount = (words: string[]) => words.filter((w) => w.trim()).length;
+
 /**
  * Title Case with stop words, acronym preservation, and capitalisation
- * after hyphens and apostrophes.
+ * after hyphens and name prefixes (O'Brien), but not contractions (don't).
  */
 export function toTitleCase(text: string): string {
   const words = text.split(/(\s+)/);
+  // In text that is all capitals, every word would look like an acronym and
+  // nothing would change.
+  const allCaps = !/\p{Ll}/u.test(text) && contentCount(words) > 1;
   // Index of the first and last non-whitespace segment; those always
   // capitalise regardless of being stop words.
   const contentIdx = words
@@ -53,17 +66,29 @@ export function toTitleCase(text: string): string {
   const first = contentIdx[0];
   const last = contentIdx[contentIdx.length - 1];
 
+  const isStop = (word: string) =>
+    TITLE_STOP_WORDS.has(word.toLowerCase().replace(/[^\p{L}]/gu, ""));
+  // A new line or a finished sentence starts again with a capital; "vs." is
+  // an abbreviation, not the end of a sentence.
+  const startsAfresh = (i: number) =>
+    i === first ||
+    words[i - 1].includes("\n") ||
+    (/[.!?:]["'”’)\]]*$/.test(words[i - 2] ?? "") && !isStop(words[i - 2]));
+
   return words
     .map((word, i) => {
       if (!word.trim()) return word;
-      if (isAcronym(word)) return word; // NASA stays NASA
+      if (!allCaps && isAcronym(word)) return word; // NASA stays NASA
 
       const lower = word.toLowerCase();
-      if (i !== first && i !== last && TITLE_STOP_WORDS.has(lower.replace(/[^\p{L}]/gu, ""))) {
+      if (!startsAfresh(i) && i !== last && isStop(word)) {
         return lower;
       }
-      // Capitalise after the start and after each - or ' (O'Brien, Well-Known).
-      return lower.replace(/(^|[-'’])(\p{L})/gu, (_m, sep: string, ch: string) => sep + ch.toUpperCase());
+      // First letter, past any opening quote or bracket; after each hyphen;
+      // and after a one-letter prefix, so O'Brien but not Don'T.
+      return lower
+        .replace(/(^[^\p{L}\p{N}]*|-)(\p{L})/gu, (_m, sep: string, ch: string) => sep + ch.toUpperCase())
+        .replace(/(^|[^\p{L}])(\p{L}['’])(\p{L})(?=\p{L}{2})/gu, (_m, a: string, b: string, ch: string) => a + b + ch.toUpperCase());
     })
     .join("");
 }
@@ -72,7 +97,7 @@ export function toTitleCase(text: string): string {
 export function toSentenceCase(text: string): string {
   return text
     .toLowerCase()
-    .replace(/(^|[.!?]\s+|\n\s*)(\p{L})/gu, (_m, pre: string, ch: string) => pre + ch.toUpperCase());
+    .replace(/(^[^\p{L}\p{N}]*|[.!?]["'”’)\]]*\s+["'“‘([]*|\n[^\p{L}\p{N}]*)(\p{L})/gu, (_m, pre: string, ch: string) => pre + ch.toUpperCase());
 }
 
 export function toCamelCase(text: string): string {

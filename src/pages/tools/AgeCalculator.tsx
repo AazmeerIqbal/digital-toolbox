@@ -3,6 +3,7 @@ import { SEOHead } from "@/components/SEOHead";
 import { getSEOConfig } from "@/lib/seo-config";
 import { ToolExplanation } from "@/components/ToolExplanation";
 import { ToolGuide } from "@/components/ToolGuide";
+import { toolAnswers } from "@/data/tool-answers";
 import { useState } from "react";
 import {
   calculateAge as computeAge,
@@ -15,12 +16,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Calendar, Gift, Star, Clock } from "lucide-react";
 
+const answers = toolAnswers["age-calculator"];
+
 interface AgeData {
   years: number;
   months: number;
   days: number;
-  hours: number;
-  minutes: number;
   totalDays: number;
   totalHours: number;
   totalMinutes: number;
@@ -91,8 +92,6 @@ export default function AgeCalculator() {
       years: age.years,
       months: age.months,
       days: age.days,
-      hours: Math.floor(ms / 3_600_000) % 24,
-      minutes: Math.floor(ms / 60_000) % 60,
       totalDays: age.totalDays,
       // Derived from the real elapsed time, not from a floored day count
       // multiplied up, which carried no extra information.
@@ -110,7 +109,9 @@ export default function AgeCalculator() {
     `Or ${ageData.totalMinutes.toLocaleString()} minutes!`,
     `You were born on a ${ageData.dayOfWeek}`,
     `Your zodiac sign is ${ageData.zodiacSign}`,
-    `Your next birthday is in ${ageData.nextBirthday} days`
+    ageData.nextBirthday === 0
+      ? "Happy birthday! It's today."
+      : `Your next birthday is in ${ageData.nextBirthday} day${ageData.nextBirthday === 1 ? "" : "s"}`
   ] : [];
 
   return (
@@ -127,7 +128,7 @@ export default function AgeCalculator() {
           >
             <div className="text-center mb-8">
               <h1 className="text-4xl font-bold text-foreground mb-4">Age Calculator</h1>
-              <p className="text-xl text-muted-foreground">Calculate your exact age and discover interesting facts</p>
+              <p className="text-base md:text-xl text-muted-foreground">{answers.summary}</p>
             </div>
 
             <Card className="mb-8">
@@ -141,7 +142,7 @@ export default function AgeCalculator() {
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-6">
-                <div className="flex flex-col md:flex-row gap-4 items-end">
+                <div className="flex flex-col md:flex-row gap-4 md:items-end">
                   <div className="flex-1">
                     <label htmlFor="birth-date" className="text-sm font-medium mb-2 block">
                       Birth Date
@@ -265,35 +266,17 @@ export default function AgeCalculator() {
 
             <ToolExplanation
               title="Age Calculator"
-              description="Toolzaply's free online Age Calculator is a highly versatile utility designed to compute your exact age down to the minute. In addition to calculating your age in years, months, and days, it determines your zodiac sign, elemental association, day of birth, and counts down the exact number of days remaining until your next birthday. Designed with privacy in mind, all operations are executed strictly within your local web browser, meaning your personal date of birth is never uploaded or shared with any third party."
-              howToUse={[
-                "Locate the 'Enter Your Birth Date' card on the page.",
-                "Click on the date input field to display the calendar selector.",
-                "Select your year, month, and day of birth.",
-                "Click the 'Calculate Age' button to run the processing algorithm.",
-                "Examine the detailed metrics card, fun facts section, and countdown cards."
-              ]}
+              description={answers.summary}
+              howToUse={answers.steps.map((s) => `${s.title}: ${s.text}`)}
               features={[
-                "Precise breakdown of your age in years, months, days, hours, and minutes.",
-                "Displays day of birth (e.g., Monday, Sunday) and zodiac sign symbol.",
-                "Calculates the exact number of days left until your next birthday.",
-                "100% private: Date parsing runs client-side using JavaScript APIs; no server logs are created.",
-                "Fully responsive layout optimized for mobile screens, tablets, and desktop displays."
+                "Age in years, months and days.",
+                "Total days, hours and minutes since your birth date.",
+                "The day of the week you were born.",
+                "Days until your next birthday.",
+                "Your Western zodiac sign.",
               ]}
-              faqs={[
-                {
-                  question: "Is my birth date sent to any server?",
-                  answer: "No, absolutely not. Toolzaply prioritizes user privacy. All calculations are performed inside your browser's execution engine. Your date of birth is never transmitted over the internet."
-                },
-                {
-                  question: "How does the tool calculate the days to the next birthday?",
-                  answer: "The tool compares today's date with your upcoming birth anniversary in the current or next calendar year, factoring in leap years to calculate the exact calendar days remaining."
-                },
-                {
-                  question: "Is there a limit on how many times I can use the tool?",
-                  answer: "No. All tools on Toolzaply are completely free and unlimited. You do not need to register an account or pay a fee."
-                }
-              ]}            />
+              faqs={answers.faqs.map((x) => ({ question: x.q, answer: x.a }))}
+            />
 
             <ToolGuide id="age-calculator" />
           </motion.div>

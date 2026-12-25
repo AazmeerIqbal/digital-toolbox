@@ -123,7 +123,7 @@ Here is what that does to a counting timer in the worst case. You start 25 minut
 
 When your 25 minutes are up, the timer thinks 5 minutes and 20 seconds have gone by.
 
-Our timer had this fault. We fixed it by storing the time you pressed Start and working out the remainder from the clock, so a slow background tab no longer changes the answer. One limit remains: because the browser may only wake the page once a minute, the sound can come up to a minute late if the tab has been hidden for a while. If you need the alarm on the dot, keep the timer in its own visible window or use your phone.
+Our timer had this fault. We fixed it by storing the time you pressed Start and working out the remainder from the clock, so a slow background tab no longer changes the answer. We also set a single alarm for the finish, because Chrome holds back repeating timers in hidden tabs much more than one-off ones. One limit remains: a phone or laptop that goes to sleep can pause the page, and the sound with it. If you must not miss the end, use your phone's own alarm.
 
 ### Test any timer yourself
 

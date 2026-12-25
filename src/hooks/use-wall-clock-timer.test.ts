@@ -26,6 +26,22 @@ describe("useWallClockTimer", () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
 
+  it("finishes on time when repeating timers are held back", () => {
+    // Chrome runs intervals once a minute in a long-hidden tab.
+    const real = globalThis.setInterval;
+    const spy = vi
+      .spyOn(globalThis, "setInterval")
+      .mockImplementation(((fn: () => void) => real(fn, 60_000)) as typeof setInterval);
+    const onFinish = vi.fn();
+    const { result } = renderHook(() => useWallClockTimer(90, "down", onFinish));
+    act(() => result.current.start());
+    act(() => void vi.advanceTimersByTime(90_100));
+    expect(onFinish).toHaveBeenCalledTimes(1);
+    act(() => void vi.advanceTimersByTime(120_000));
+    expect(onFinish).toHaveBeenCalledTimes(1);
+    spy.mockRestore();
+  });
+
   it("counts down from wall-clock time, not from tick count", () => {
     const { result } = renderHook(() => useWallClockTimer(60, "down"));
     act(() => result.current.start());

@@ -67,6 +67,12 @@ export function useWallClockTimer(
 
     // 250ms keeps the display smooth; correctness does not depend on it.
     const id = setInterval(tick, 250);
+    // After five minutes in a hidden tab, Chrome runs repeating timers only
+    // once a minute, so the chime could sound up to a minute late. A single
+    // timeout set at the start is not held back in that way.
+    const from = anchorRef.current?.from ?? 0;
+    const finish =
+      direction === "down" ? setTimeout(tick, Math.max(0, from * 1000) + 20) : undefined;
     // Recompute immediately on return to the tab, so a throttled or
     // suspended interval cannot leave a stale reading on screen.
     const onVisible = () => !document.hidden && tick();
@@ -75,6 +81,7 @@ export function useWallClockTimer(
 
     return () => {
       clearInterval(id);
+      clearTimeout(finish);
       document.removeEventListener("visibilitychange", onVisible);
     };
   }, [running, direction, read]);
@@ -133,15 +140,33 @@ export function formatDuration(totalSeconds: number): string {
  * The tool had no sound, notification or title change at all, so a Pomodoro
  * finishing in a background tab signalled nothing — which defeats the point
  * of a technique built on not watching the clock. No asset needed, and
- * autoplay policy is satisfied because it always follows the user's click.
+ * prepareChime, called from the click, satisfies autoplay policy.
  */
+let audio: AudioContext | null = null;
+
+function getAudio(): AudioContext | null {
+  const Ctor =
+    window.AudioContext ??
+    (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!Ctor) return null;
+  audio ??= new Ctor();
+  return audio;
+}
+
+/** Call from the click that starts a timer: some browsers need a click before sound. */
+export function prepareChime(): void {
+  try {
+    getAudio()?.resume().catch(() => {});
+  } catch {
+    // Audio is a nicety; never let it break the timer.
+  }
+}
+
 export function playChime(): void {
   try {
-    const Ctor =
-      window.AudioContext ??
-      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!Ctor) return;
-    const ctx = new Ctor();
+    const ctx = getAudio();
+    if (!ctx) return;
+    ctx.resume().catch(() => {});
     const now = ctx.currentTime;
 
     [880, 1320].forEach((freq, i) => {
@@ -157,8 +182,6 @@ export function playChime(): void {
       osc.start(at);
       osc.stop(at + 0.4);
     });
-
-    setTimeout(() => ctx.close().catch(() => {}), 1200);
   } catch {
     // Audio is a nicety; never let it break the timer.
   }

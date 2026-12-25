@@ -83,26 +83,19 @@ export function calculateAge(birth: Date, today: Date = new Date()): Age | null 
   const now = startOfDay(today);
   if (b > now) return null;
 
-  let years = now.getFullYear() - b.getFullYear();
-  let months = now.getMonth() - b.getMonth();
-  let days = now.getDate() - b.getDate();
-
-  if (days < 0) {
-    months -= 1;
-    // Borrow from the month that precedes today, clamped so a birth day that
-    // does not exist in that month cannot drive the result negative.
-    const prevMonth = now.getMonth() - 1;
-    const y = prevMonth < 0 ? now.getFullYear() - 1 : now.getFullYear();
-    const m = (prevMonth + 12) % 12;
-    days += Math.min(daysInMonth(y, m), Math.max(daysInMonth(y, m), b.getDate()));
-    // The line above keeps `days` non-negative for every real calendar case;
-    // guard anyway so no impossible value can ever reach the UI.
-    if (days < 0) days = 0;
-  }
-  if (months < 0) {
-    years -= 1;
-    months += 12;
-  }
+  // Count whole months from the birth date, then the days left over. A birth
+  // day the month does not have falls on its last day, as anniversaryIn does,
+  // so 31 January to 1 March is 1 month and 1 day.
+  const monthsLater = (count: number) => {
+    const first = new Date(b.getFullYear(), b.getMonth() + count, 1);
+    const day = Math.min(b.getDate(), daysInMonth(first.getFullYear(), first.getMonth()));
+    return new Date(first.getFullYear(), first.getMonth(), day);
+  };
+  let whole = (now.getFullYear() - b.getFullYear()) * 12 + now.getMonth() - b.getMonth();
+  if (monthsLater(whole) > now) whole -= 1;
+  const years = Math.floor(whole / 12);
+  const months = whole % 12;
+  const days = calendarDaysBetween(monthsLater(whole), now);
 
   const totalDays = calendarDaysBetween(b, now);
 

@@ -57,7 +57,7 @@ export const tools: Tool[] = [
   {
     id: "text-converter",
     title: "Text Case Converter",
-    description: "Convert text to uppercase, lowercase, title case, camelCase, snake_case and more",
+    description: "Change uppercase to lowercase, Title Case, camelCase, snake_case and more",
     icon: Type,
     route: "/tools/text-converter",
     category: "conversion",
@@ -84,7 +84,7 @@ export const tools: Tool[] = [
   {
     id: "markdown-editor",
     title: "Markdown Notepad",
-    description: "Write and preview markdown with live rendering and local storage",
+    description: "Write Markdown with a live preview, saved in your browser, and export it as HTML",
     icon: Edit3,
     route: "/tools/markdown-editor",
     category: "productivity",
@@ -102,7 +102,7 @@ export const tools: Tool[] = [
   {
     id: "timer-tools",
     title: "Pomodoro Timer & Stopwatch",
-    description: "Productivity timers including Pomodoro technique, countdown and stopwatch",
+    description: "Focus sessions with short and long breaks, plus a countdown and a stopwatch",
     icon: Timer,
     route: "/tools/timer-tools",
     category: "productivity",
@@ -129,7 +129,7 @@ export const tools: Tool[] = [
   {
     id: "image-compressor",
     title: "Image Compressor",
-    description: "Compress and resize images directly in your browser without quality loss",
+    description: "Make JPG, PNG and WebP images smaller, right in your browser",
     icon: ImageIcon,
     route: "/tools/image-compressor",
     category: "utility",
@@ -138,7 +138,7 @@ export const tools: Tool[] = [
   {
     id: "age-calculator",
     title: "Age Calculator",
-    description: "Calculate exact age, zodiac sign and interesting facts from birth date",
+    description: "Find an exact age in years, months and days, and the days to the next birthday",
     icon: Calendar,
     route: "/tools/age-calculator",
     category: "utility",
