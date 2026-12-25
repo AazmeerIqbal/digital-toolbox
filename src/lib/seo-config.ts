@@ -176,9 +176,9 @@ export const seoConfigs: Record<string, SEOConfig> = {
   },
 
   "image-to-pdf": {
-    title: "Image to PDF Converter — Combine JPG & PNG to PDF Free | Toolzaply",
+    title: "JPG to PDF Converter — Combine Images into One PDF, Free",
     description:
-      "Convert JPG, PNG, and WebP images to PDF in seconds. Combine multiple photos into a single PDF document. 100% free, works offline in browser, no server upload.",
+      "Combine JPG, PNG and WebP images into one PDF, one image per page. Free, no sign-up, no watermark, and your images are not uploaded.",
     keywords: [
       "convert multiple images to pdf free",
       "jpg to pdf no upload no sign up",
@@ -195,9 +195,9 @@ export const seoConfigs: Record<string, SEOConfig> = {
       "how to convert image to pdf online",
       "batch image to pdf converter",
     ],
-    ogTitle: "Image to PDF Converter — Combine JPG & PNG to PDF Free",
+    ogTitle: "JPG to PDF Converter — Combine Images into One PDF, Free",
     ogDescription:
-      "Convert JPG, PNG, and WebP images to PDF instantly. Merge multiple photos into one PDF. No file size limit, no sign-up.",
+      "Convert JPG, PNG, and WebP images to PDF instantly. Merge multiple photos into one PDF. No sign-up, no upload.",
     ogImage: siteConfig.ogImage,
     canonical: `${siteConfig.url}/tools/image-to-pdf`,
     structuredData: [
@@ -212,28 +212,11 @@ export const seoConfigs: Record<string, SEOConfig> = {
           "Merge multiple images into PDF",
           "No file upload required",
           "Instant PDF download",
-          "Supports JPG, PNG, GIF, WebP",
+          "Supports JPG, PNG, WebP, GIF and BMP",
         ]
       ),
       breadcrumb("Image to PDF Converter", "/tools/image-to-pdf"),
-      faqSchema([
-        {
-          q: "How do I convert multiple images to PDF for free without uploading?",
-          a: "Select your JPG, PNG, or WebP images on Toolzaply's Image to PDF page. All files are merged locally in your browser memory into a clean PDF document without uploading to external servers.",
-        },
-        {
-          q: "Can I rearrange the order of images before generating the PDF?",
-          a: "Yes. You can select and arrange images in your desired sequence before clicking Convert to PDF.",
-        },
-        {
-          q: "Is there any file size or conversion limit?",
-          a: "No. Because the conversion executes directly on your device, there are no artificial file size caps or daily conversion quotas.",
-        },
-        {
-          q: "Does this Image to PDF tool work on iPhone and Android?",
-          a: "Yes, it works directly inside any mobile browser without requiring app installations or subscriptions.",
-        },
-      ]),
+      faqSchema(toolAnswers["image-to-pdf"].faqs),
     ],
   },
 
@@ -348,9 +331,9 @@ export const seoConfigs: Record<string, SEOConfig> = {
   },
 
   "unit-converter": {
-    title: "Unit Converter — Length, Weight, Temperature, Volume & More Free",
+    title: "Unit Converter — Length, Weight, Temperature, Volume & More",
     description:
-      "Free online unit converter for length, weight, temperature, area, volume, speed, and data. Convert meters to feet, kg to lbs, Celsius to Fahrenheit instantly.",
+      "Convert meters to feet, kg to lbs, Celsius to Fahrenheit and more. Free unit converter for length, weight, volume, area, speed, data and time.",
     keywords: [
       "unit converter online free",
       "length converter",
@@ -379,16 +362,10 @@ export const seoConfigs: Record<string, SEOConfig> = {
         "Free online unit converter for length, weight, temperature, area, volume, speed, and digital data. Supports metric and imperial units.",
         "/tools/unit-converter",
         "UtilityApplication",
-        ["Length converter (meters, feet, miles, km)", "Weight converter (kg, lbs, oz)", "Temperature converter (°C, °F, K)", "Volume converter", "Speed converter", "Area converter", "Data size converter"]
+        ["Length converter (meters, feet, miles, km)", "Weight converter (kg, lbs, oz)", "Temperature converter (°C, °F, K)", "Volume converter", "Speed converter", "Area converter", "Data size converter (MB, GB, MiB, GiB)", "Time converter"]
       ),
       breadcrumb("Unit Converter", "/tools/unit-converter"),
-      faqSchema([
-        { q: "How do I convert Celsius to Fahrenheit online?", a: "Open the Unit Converter on Toolzaply, select the Temperature category, enter your Celsius value, and the Fahrenheit equivalent appears instantly. The formula is °F = (°C × 9/5) + 32." },
-        { q: "How many feet are in a meter?", a: "1 meter equals 3.28084 feet. Use Toolzaply's Unit Converter to convert any length value between metres and feet instantly." },
-        { q: "How do I convert kilograms to pounds?", a: "1 kilogram equals 2.20462 pounds. Enter your kg value in the Weight category of the Unit Converter to get the exact lbs result." },
-        { q: "Can I convert miles to kilometres?", a: "Yes. Select the Length category, choose miles as the source unit and kilometres as the target unit, then type your value. 1 mile = 1.60934 km." },
-        { q: "Does the unit converter support data sizes like GB to MB?", a: "Yes. The Data category supports bits, bytes, kilobytes, megabytes, gigabytes, and terabytes." },
-      ]),
+      faqSchema(toolAnswers["unit-converter"].faqs),
     ],
   },
 
@@ -580,9 +557,9 @@ export const seoConfigs: Record<string, SEOConfig> = {
   },
 
   "resume-builder": {
-    title: "Free Resume Builder Online — Create & Download PDF Resume",
+    title: "Free Resume Builder — Make & Download a PDF, No Sign-Up",
     description:
-      "Build a professional resume online for free. Choose a template, fill in your details, and download as a print-ready PDF. No account required, no watermarks.",
+      "Make a resume online free: pick a template, fill in your details and download a PDF. Includes a plain ATS version. No account, no watermark.",
     keywords: [
       "free resume builder online",
       "resume builder no sign up",
@@ -602,25 +579,19 @@ export const seoConfigs: Record<string, SEOConfig> = {
     ],
     ogTitle: "Free Online Resume Builder — Download PDF, No Sign-Up",
     ogDescription:
-      "Create a professional, ATS-friendly resume with our free builder. Pick a template, add your info, download PDF — no account, no watermark.",
+      "Pick a template, add your details and download a PDF, or a plain ATS version for online applications. No account, no watermark.",
     ogImage: siteConfig.ogImage,
     canonical: `${siteConfig.url}/tools/resume-builder`,
     structuredData: [
       softwareApp(
         "Resume Builder",
-        "Free online resume builder with professional templates and PDF export. Create an ATS-friendly resume in minutes without registration or watermarks.",
+        "Free online resume builder with professional templates and PDF export. Includes a plain ATS version for online applications. No registration or watermarks.",
         "/tools/resume-builder",
         "ProductivityApplication",
-        ["Multiple professional templates", "PDF download", "No watermark", "Dedicated ATS export with a real text layer", "Skills, experience, education sections", "No account required"]
+        ["Three templates and seven colors", "PDF download", "No watermark", "Dedicated ATS export with a real text layer", "Skills, experience, education sections", "No account required"]
       ),
       breadcrumb("Resume Builder", "/tools/resume-builder"),
-      faqSchema([
-        { q: "How do I build a resume online for free?", a: "Go to the Resume Builder on Toolzaply, select a template, fill in your personal info, work experience, education, and skills, then click Download PDF. Your resume is ready in minutes." },
-        { q: "Is there a watermark on resumes created with Toolzaply?", a: "No. Resumes built and downloaded from Toolzaply are completely free of watermarks and logos." },
-        { q: "Are the resume templates ATS-compatible?", a: "Use the \u201CDownload ATS version\u201D button. It produces a PDF containing real, selectable text under standard section headings, which is what an Applicant Tracking System parses. The styled templates are rendered as a high-resolution image, so they look exactly as designed but carry no text layer \u2014 send the styled PDF to a human and the ATS version to an online application." },
-        { q: "Can I download my resume as a PDF?", a: "Yes. After filling in your details, click the Download PDF button to get a print-ready PDF of your resume instantly." },
-        { q: "Do I need to create an account to build a resume?", a: "No. The Resume Builder on Toolzaply works entirely in your browser with no account, no email, and no password required." },
-      ]),
+      faqSchema(toolAnswers["resume-builder"].faqs),
     ],
   },
 

@@ -18,6 +18,9 @@ import { useToast } from "@/hooks/use-toast";
 import { ToolLayout } from "@/components/ToolLayout";
 import jsPDF from "jspdf";
 import html2canvas from "html2canvas";
+import { toolAnswers } from "@/data/tool-answers";
+
+const answers = toolAnswers["resume-builder"];
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -830,7 +833,7 @@ export default function ResumeBuilder() {
 
             <div className="text-center mb-8">
               <h1 className="text-4xl font-bold mb-3">Resume Builder</h1>
-              <p className="text-lg text-muted-foreground">Professional resumes in minutes — 3 templates, 7 color themes, photo upload, PDF download</p>
+              <p className="text-base md:text-lg text-muted-foreground max-w-3xl mx-auto">{answers.summary}</p>
             </div>
 
             <div className="grid grid-cols-1 xl:grid-cols-5 gap-6">
@@ -1180,14 +1183,8 @@ export default function ResumeBuilder() {
 
             <ToolExplanation
               title="Professional Resume Builder"
-              description="Build a market-standard resume with three professional templates, seven accent color themes, photo upload, and sections for experience, education, skills, projects, certifications, and languages. The live preview updates as you type. Download as a high-quality PDF instantly — no account, no watermark, no data stored."
-              howToUse={[
-                "Choose a template (Modern, Classic, or Minimal) and pick an accent color.",
-                "Fill in Personal Info — upload a profile photo, enter your name, job title, contact details, and summary.",
-                "Add Work Experience — use one bullet point per line in the description field.",
-                "Add Education, Skills (with proficiency level), and optional Extras (Projects, Certifications, Languages).",
-                "Watch the live A4 preview update in real time, then click Download PDF.",
-              ]}
+              description={answers.summary}
+              howToUse={answers.steps.map((s) => `${s.title}: ${s.text}`)}
               features={[
                 "3 professional templates: Modern (sidebar), Classic (centered), Minimal (timeline).",
                 "7 accent color themes to match your personal brand.",
@@ -1195,14 +1192,10 @@ export default function ResumeBuilder() {
                 "Skill proficiency levels with visual dot/bar indicators.",
                 "Sections: Summary, Experience (with current-job toggle), Education, Skills, Projects, Certifications, Languages.",
                 "Multi-page PDF support — long resumes automatically split across pages.",
-                "100% browser-based — nothing uploaded, nothing stored.",
+                "Runs in your browser: nothing is uploaded, and your draft is saved only on your device.",
               ]}
-              faqs={[
-                { question: "Which download should I send to an online application?", answer: "The ATS version. All three styled templates are captured as a high-resolution image, so they reproduce the design exactly but contain no text layer \u2014 an Applicant Tracking System reads them as a blank page. \u201CDownload ATS version\u201D produces the same content as real selectable text under standard headings, which parses correctly. Send the styled PDF when a human will read it." },
-                { question: "Can I save my resume and edit it later?", answer: "Yes. Everything you type is saved automatically in this browser and restored when you return, so you can close the tab and continue later. Nothing is uploaded \u2014 it stays on this device, and \u201CClear resume\u201D removes it." },
-                { question: "How do I add bullet points to my experience?", answer: "In the description field, put each achievement on its own line. The templates automatically format each line as a bullet point (▸ or •)." },
-              ]}            />
-
+              faqs={answers.faqs.map((x) => ({ question: x.q, answer: x.a }))}
+            />
             <ToolGuide id="resume-builder" />
           </motion.div>
         </div>

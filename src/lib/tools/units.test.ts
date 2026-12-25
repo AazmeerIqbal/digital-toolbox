@@ -6,6 +6,25 @@ import {
   isBelowAbsoluteZero,
   UNITS,
 } from "./units";
+import { toolAnswers } from "@/data/tool-answers";
+
+describe("figures quoted in the page answers", () => {
+  const answers = toolAnswers["unit-converter"].faqs.map((f) => f.a).join(" ");
+  it.each([
+    [1, "length", "meter", "foot", 5, "3.28084 feet"],
+    [1, "weight", "kilogram", "pound", 5, "2.20462"],
+    [70, "weight", "kilogram", "pound", 2, "154.32 lb"],
+    [25, "temperature", "celsius", "fahrenheit", 0, "77 °F"],
+    [1, "length", "mile", "kilometer", 6, "1.609344 kilometers"],
+    [1, "length", "kilometer", "mile", 6, "0.621371 miles"],
+    [1, "volume", "gallonUS", "liter", 3, "3.785 liters"],
+    [1, "volume", "gallonUK", "liter", 3, "4.546 liters"],
+    [500, "data", "gigabyte", "gibibyte", 0, "466 GB"],
+  ] as const)("%s %s %s to %s", (value, category, from, to, digits, quoted) => {
+    expect(answers).toContain(quoted);
+    expect(quoted).toContain(convert(value, category, from, to)!.toFixed(digits));
+  });
+});
 
 describe("exact conversion factors", () => {
   // The old table used mile: 1609.34, which produced 5279.986877 ft/mile.

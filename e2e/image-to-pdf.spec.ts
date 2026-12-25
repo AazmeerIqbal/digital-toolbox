@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { PDFDocument, PDFName, PDFRawStream } from "pdf-lib";
 
 /**
  * jsPDF defaults to millimetres. The old code fed image PIXEL dimensions
@@ -71,6 +72,64 @@ test.describe("Image to PDF", () => {
 
     expect(bytes.subarray(0, 5).toString()).toBe("%PDF-");
     expect(bytes.toString("latin1").match(/\/Type\s*\/Page[^s]/g)?.length).toBe(1);
+  });
+
+  test("keeps transparent areas white and the file close to the photo's size", async ({ page }) => {
+    await page.goto("/tools/image-to-pdf");
+
+    // A noisy photo-like JPEG, and a PNG whose corners are transparent.
+    const [photo, logo] = await page.evaluate(() => {
+      const make = (w: number, h: number, type: string, paint: (x: CanvasRenderingContext2D) => void) => {
+        const c = document.createElement("canvas");
+        c.width = w;
+        c.height = h;
+        paint(c.getContext("2d")!);
+        return c.toDataURL(type, 0.8).split(",")[1];
+      };
+      return [
+        make(1600, 1200, "image/jpeg", (x) => {
+          for (let i = 0; i < 20000; i++) {
+            x.fillStyle = `hsl(${(i * 7) % 360} 60% 50%)`;
+            x.fillRect((i * 7919) % 1600, (i * 104729) % 1200, 12, 12);
+          }
+        }),
+        make(200, 200, "image/png", (x) => {
+          x.fillStyle = "#3333ff";
+          x.fillRect(50, 50, 100, 100);
+        }),
+      ];
+    });
+    const photoBytes = Buffer.from(photo, "base64");
+
+    await page.setInputFiles('input[type="file"]', [
+      { name: "photo.jpg", mimeType: "image/jpeg", buffer: photoBytes },
+      { name: "logo.png", mimeType: "image/png", buffer: Buffer.from(logo, "base64") },
+    ]);
+    const downloadPromise = page.waitForEvent("download", { timeout: 30_000 });
+    await page.getByRole("button", { name: /convert to pdf/i }).click();
+    const bytes = await readDownload(await downloadPromise);
+
+    // At quality 1.0 this was more than five times the photo.
+    expect(bytes.length).toBeLessThan(photoBytes.length * 2.5);
+
+    const doc = await PDFDocument.load(bytes);
+    const images = doc.context
+      .enumerateIndirectObjects()
+      .map(([, o]) => o)
+      .filter((o): o is PDFRawStream => o instanceof PDFRawStream)
+      .filter((o) => o.dict.get(PDFName.of("Subtype")) === PDFName.of("Image"));
+    const small = images.find((o) => String(o.dict.get(PDFName.of("Width"))) === "200")!;
+    const corner = await page.evaluate(async (b64) => {
+      const img = new Image();
+      img.src = `data:image/jpeg;base64,${b64}`;
+      await img.decode();
+      const c = document.createElement("canvas");
+      c.width = c.height = 200;
+      const x = c.getContext("2d")!;
+      x.drawImage(img, 0, 0);
+      return [...x.getImageData(5, 5, 1, 1).data];
+    }, Buffer.from(small.getContents()).toString("base64"));
+    expect(Math.min(...corner)).toBeGreaterThan(250);
   });
 
   test("rejects an unsupported format by name instead of failing inside jsPDF", async ({ page }) => {

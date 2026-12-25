@@ -37,6 +37,9 @@ import {
 } from "lucide-react";
 import jsPDF from "jspdf";
 import { useToast } from "@/hooks/use-toast";
+import { toolAnswers } from "@/data/tool-answers";
+
+const answers = toolAnswers["image-to-pdf"];
 
 // jsPDF 3.x bundles processors for these only; an SVG or HEIC otherwise
 // failed deep inside the library with "getJpegSize could not find the size
@@ -181,6 +184,9 @@ export default function ImageToPdf() {
           source.height = fitted.height;
           const sctx = source.getContext("2d");
           if (!sctx) throw new Error("This browser could not allocate a canvas.");
+          // JPEG has no transparency; without this, clear areas turn black.
+          sctx.fillStyle = "#ffffff";
+          sctx.fillRect(0, 0, source.width, source.height);
           sctx.drawImage(img, 0, 0, source.width, source.height);
 
           // Pixels are not millimetres. jsPDF defaults to mm, and the old code
@@ -203,7 +209,9 @@ export default function ImageToPdf() {
           if (!isFirstPage) pdf.addPage();
           isFirstPage = false;
 
-          pdf.addImage(source, "JPEG", x, y, width, height);
+          // Given a canvas, jsPDF encodes at quality 1.0, which made a 0.6MB
+          // photo into a 3.4MB PDF. 0.92 is visually the same and far smaller.
+          pdf.addImage(source.toDataURL("image/jpeg", 0.92), "JPEG", x, y, width, height);
           // Release the backing store immediately; a batch of large photos
           // otherwise holds every canvas until the loop ends.
           source.width = source.height = 0;
@@ -289,8 +297,8 @@ export default function ImageToPdf() {
               <h1 className="text-4xl font-bold text-foreground mb-4">
                 Image to PDF Converter
               </h1>
-              <p className="text-xl text-muted-foreground">
-                Convert multiple images into a single PDF document instantly
+              <p className="text-base md:text-xl text-muted-foreground">
+                {answers.summary}
               </p>
             </div>
 
@@ -434,16 +442,12 @@ export default function ImageToPdf() {
                     makes the process effortless.
                   </p>
                   <p>
-                    The converter supports all popular image formats including JPG, PNG, GIF, BMP, and WebP. 
-                    You can upload multiple images at once, arrange them in your preferred order, and create 
-                    a professional-looking PDF in seconds. The tool automatically optimizes image placement 
-                    and sizing to ensure your PDF looks great on any device.
+                    You can add JPG, PNG, GIF, BMP and WebP files together. Each image is centered on its
+                    own A4 page and made as large as fits without cropping. Transparent areas become white.
                   </p>
                   <p>
-                    All processing happens directly in your browser, which means your images are never 
-                    uploaded to our servers. This ensures complete privacy and security for your sensitive 
-                    documents and photos. The conversion process is fast, efficient, and maintains the 
-                    original quality of your images.
+                    The PDF is made in your browser, so your images are not uploaded to our servers. That
+                    makes it suitable for private documents such as ID scans, receipts and forms.
                   </p>
                 </CardContent>
               </Card>
@@ -499,47 +503,22 @@ export default function ImageToPdf() {
             >
               <Card>
                 <CardHeader>
-                  <CardTitle>How to Convert Images to PDF</CardTitle>
+                  <CardTitle>{answers.stepsTitle}</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <div className="space-y-4">
-                    <div className="flex items-start gap-4">
-                      <div className="flex-shrink-0 w-8 h-8 bg-primary text-primary-foreground rounded-full flex items-center justify-center text-sm font-semibold">
-                        1
-                      </div>
-                      <div>
-                        <h4 className="font-semibold mb-1">Upload Images</h4>
-                        <p className="text-sm text-muted-foreground">
-                          Click "Choose Images" or drag and drop your image files into the upload area. 
-                          You can select multiple images at once.
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex items-start gap-4">
-                      <div className="flex-shrink-0 w-8 h-8 bg-primary text-primary-foreground rounded-full flex items-center justify-center text-sm font-semibold">
-                        2
-                      </div>
-                      <div>
-                        <h4 className="font-semibold mb-1">Review and Arrange</h4>
-                        <p className="text-sm text-muted-foreground">
-                          Preview your selected images and remove any unwanted files. Images will appear 
-                          in the PDF in the order they were selected.
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex items-start gap-4">
-                      <div className="flex-shrink-0 w-8 h-8 bg-primary text-primary-foreground rounded-full flex items-center justify-center text-sm font-semibold">
-                        3
-                      </div>
-                      <div>
-                        <h4 className="font-semibold mb-1">Convert to PDF</h4>
-                        <p className="text-sm text-muted-foreground">
-                          Click "Convert to PDF" and your file will be automatically downloaded. 
-                          The conversion happens instantly!
-                        </p>
-                      </div>
-                    </div>
-                  </div>
+                  <ol className="space-y-4">
+                    {answers.steps.map((step, i) => (
+                      <li key={step.title} className="flex items-start gap-4">
+                        <div className="flex-shrink-0 w-8 h-8 bg-primary text-primary-foreground rounded-full flex items-center justify-center text-sm font-semibold">
+                          {i + 1}
+                        </div>
+                        <div>
+                          <h4 className="font-semibold mb-1">{step.title}</h4>
+                          <p className="text-sm text-muted-foreground">{step.text}</p>
+                        </div>
+                      </li>
+                    ))}
+                  </ol>
                 </CardContent>
               </Card>
             </motion.div>
@@ -560,57 +539,12 @@ export default function ImageToPdf() {
                 </CardHeader>
                 <CardContent>
                   <Accordion type="single" collapsible className="space-y-2">
-                    <AccordionItem value="item-1" className="border rounded-lg px-4">
-                      <AccordionTrigger className="text-left">
-                        What image formats are supported?
-                      </AccordionTrigger>
-                      <AccordionContent className="text-muted-foreground">
-                        Our tool supports all popular image formats including JPG, JPEG, PNG, GIF, BMP, 
-                        and WebP. Most modern image formats will work seamlessly with our converter.
-                      </AccordionContent>
-                    </AccordionItem>
-
-                    <AccordionItem value="item-2" className="border rounded-lg px-4">
-                      <AccordionTrigger className="text-left">
-                        Is there a limit to how many images I can convert?
-                      </AccordionTrigger>
-                      <AccordionContent className="text-muted-foreground">
-                        There's no strict limit on the number of images you can convert. However, for optimal 
-                        performance, we recommend processing batches of 50 images or less at a time. Each 
-                        image should be under 10MB in size.
-                      </AccordionContent>
-                    </AccordionItem>
-
-                    <AccordionItem value="item-3" className="border rounded-lg px-4">
-                      <AccordionTrigger className="text-left">
-                        Are my images stored on your servers?
-                      </AccordionTrigger>
-                      <AccordionContent className="text-muted-foreground">
-                        No, absolutely not! All image processing happens directly in your browser. Your images 
-                        never leave your device, ensuring complete privacy and security. We cannot see or 
-                        access your files in any way.
-                      </AccordionContent>
-                    </AccordionItem>
-
-                    <AccordionItem value="item-4" className="border rounded-lg px-4">
-                      <AccordionTrigger className="text-left">
-                        Can I control the order of images in the PDF?
-                      </AccordionTrigger>
-                      <AccordionContent className="text-muted-foreground">
-                        Yes, images appear in the PDF in the order they were selected or uploaded. If you need 
-                        to change the order, you can remove images and re-upload them in your preferred sequence.
-                      </AccordionContent>
-                    </AccordionItem>
-
-                    <AccordionItem value="item-5" className="border rounded-lg px-4">
-                      <AccordionTrigger className="text-left">
-                        Will the image quality be preserved?
-                      </AccordionTrigger>
-                      <AccordionContent className="text-muted-foreground">
-                        Yes, our converter maintains the original quality of your images. Images are automatically 
-                        resized to fit the PDF page dimensions while preserving their aspect ratio and quality.
-                      </AccordionContent>
-                    </AccordionItem>
+                    {answers.faqs.map((faq) => (
+                      <AccordionItem key={faq.q} value={faq.q} className="border rounded-lg px-4">
+                        <AccordionTrigger className="text-left">{faq.q}</AccordionTrigger>
+                        <AccordionContent className="text-muted-foreground">{faq.a}</AccordionContent>
+                      </AccordionItem>
+                    ))}
                   </Accordion>
                 </CardContent>
               </Card>

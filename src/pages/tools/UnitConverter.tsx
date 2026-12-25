@@ -16,6 +16,9 @@ import { Button } from "@/components/ui/button";
 import {
   UNITS, convert, formatResult, isBelowAbsoluteZero, type Category,
 } from "@/lib/tools/units";
+import { toolAnswers } from "@/data/tool-answers";
+
+const answers = toolAnswers["unit-converter"];
 
 const CATEGORY_ICONS: Record<Category, typeof Ruler> = {
   length: Ruler,
@@ -83,7 +86,7 @@ export default function UnitConverter() {
           >
             <div className="text-center mb-8">
               <h1 className="text-4xl font-bold text-foreground mb-4">Unit Converter</h1>
-              <p className="text-xl text-muted-foreground">Convert between different units of measurement</p>
+              <p className="text-base md:text-xl text-muted-foreground">{answers.summary}</p>
             </div>
 
             <Card className="mb-8">
@@ -230,35 +233,16 @@ export default function UnitConverter() {
 
             <ToolExplanation
               title="Unit Converter"
-              description="Toolzaply's free online Unit Converter supports eight measurement categories — Length, Weight, Temperature, Volume, Area, Speed, Data and Time — enabling instant, precise conversions between all standard metric and imperial units. Whether you're an engineer computing material tolerances, a traveler converting miles to kilometers, or a chef adjusting a recipe between Celsius and Fahrenheit, this tool delivers results to 10 significant figures using exact SI definitions. Like all tools on Toolzaply, all calculations run entirely within your browser."
-              howToUse={[
-                "Select the measurement category by clicking one of the eight cards.",
-                "Enter the numerical value you wish to convert in the 'Value' input field.",
-                "Select the 'From' unit using the first dropdown selector.",
-                "Select the 'To' unit using the second dropdown selector.",
-                "The converted result appears instantly in the read-only 'Result' field."
-              ]}
+              description={answers.summary}
+              howToUse={answers.steps.map((s) => `${s.title}: ${s.text}`)}
               features={[
-                "Length: supports meters, kilometers, centimeters, millimeters, inches, feet, yards, and miles.",
-                "Weight: supports kilograms, grams, pounds, ounces, and metric tons.",
-                "Temperature: supports Celsius, Fahrenheit, and Kelvin with non-linear formula conversion.",
+                "Length: millimeters to kilometers, inches, feet, yards, miles and nautical miles.",
+                "Weight: milligrams to tonnes, plus ounces, pounds and stone.",
+                "Temperature: Celsius, Fahrenheit and Kelvin.",
                 "Significant-figure aware output, so very small and very large results stay accurate instead of rounding to zero.",
                 "Instant calculation — updates the result automatically as you type or change units."
               ]}
-              faqs={[
-                {
-                  question: "How does temperature conversion differ from other unit types?",
-                  answer: "Unlike length or weight, temperature units (Celsius, Fahrenheit, Kelvin) use non-linear formulas rather than simple multiplication factors. For example, °F to °C uses (°F − 32) × 5/9, not a direct ratio. This tool handles those formulas automatically."
-                },
-                {
-                  question: "How accurate are the conversion results?",
-                  answer: "Results use exact SI and international definitions — a mile is exactly 1609.344 m and a pound exactly 0.45359237 kg — and are shown to 10 significant figures, switching to scientific notation for very large or very small values so nothing is silently rounded to zero."
-                },
-                {
-                  question: "Will you add currency or data storage conversions?",
-                  answer: "Volume, area, speed, data storage and time are all supported. Currency conversion requires real-time exchange rates and would depend on a live data feed, so it is out of scope for a tool that runs entirely offline in your browser."
-                }
-              ]}
+              faqs={answers.faqs.map((x) => ({ question: x.q, answer: x.a }))}
             />
             <ToolGuide id="unit-converter" />
           </motion.div>

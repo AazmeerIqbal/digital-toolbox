@@ -139,7 +139,7 @@ export const toolGuides: Record<string, ToolGuideData> = {
         paragraphs: [
           "The Portable Document Format was created by Adobe in 1993 with a single goal: ensure a document looks identical no matter what device, operating system, or application is used to view it. Before PDF, documents created on a Mac might look completely different when opened on a Windows PC — fonts would substitute, layouts would shift, and images would misalign. PDF solved this by embedding all fonts, images, and layout information directly within the file.",
           "Today, PDF has become the universal format for professional documents. It is the required submission format for most government forms, court filings, academic journals, grant applications, and visa documentation worldwide. When you receive a document as a PDF, you know it will look exactly as intended. When you send one, you can be confident the recipient sees what you meant to send.",
-          "For images specifically, converting to PDF adds several important advantages. Multiple images can be organized into a single, ordered document with predictable page numbering. The file can be password-protected. PDF metadata fields allow you to add title, author, and keyword information that makes the document searchable and properly archived. And critically, a PDF opens the same on a phone, tablet, laptop, or desktop printer."
+          "For images specifically, converting to PDF adds several important advantages. Multiple images can be organized into a single, ordered document with predictable page numbering. A PDF also opens the same way on a phone, tablet, laptop or desktop. This tool makes a plain PDF; to add a password, title or author, use a PDF editor afterwards."
         ]
       },
       {
@@ -154,7 +154,7 @@ export const toolGuides: Record<string, ToolGuideData> = {
         heading: "Preparing Your Images Before Conversion",
         paragraphs: [
           "The quality of your output PDF is almost entirely determined by the quality of your source images. A few minutes of preparation before conversion makes a significant difference. First, sort and rename your image files in the order you want them to appear in the PDF. Most tools add images to the PDF in the order they are selected, and file names are often the easiest way to control order — using numeric prefixes like 01_, 02_, 03_ ensures correct sequencing.",
-          "Check that all images are the same orientation before converting. A mix of portrait and landscape images in the same PDF looks unprofessional and can be frustrating to read. Rotate any images that are sideways or upside down before beginning the conversion. Similarly, if some images are much higher resolution than others, the final PDF may look inconsistent as some pages appear much sharper than others.",
+          "Turn any image that is sideways or upside down before you add it. Every page this tool makes is A4 portrait, so a landscape image is shown across the width with empty space above and below. Similarly, if some images are much higher resolution than others, the final PDF may look inconsistent as some pages appear much sharper than others.",
           "Consider the intended use of the final PDF. For a document that will only be viewed on screen, image resolutions of 96–150 DPI are sufficient and will keep the file size small. For a document intended for professional printing, ensure your source images are at least 300 DPI — anything lower will appear visibly blurry when printed at full size."
         ]
       },
@@ -162,7 +162,7 @@ export const toolGuides: Record<string, ToolGuideData> = {
         heading: "File Size and Compression Considerations",
         paragraphs: [
           "A common frustration with image-to-PDF conversion is unexpectedly large output files. A collection of ten high-resolution smartphone photos, each 3–5 MB, can easily produce a 30–50 MB PDF — too large to email and slow to open on most devices. Understanding why this happens and how to control it is essential.",
-          "By default, most image-to-PDF converters embed images at their original resolution and quality. If your images are already highly compressed (they are if they came from your phone's camera), the PDF adds overhead from the PDF container format itself. If your images are large uncompressed files, the PDF will be proportionally large. The solution is to compress your images before converting — using a tool like an image compressor — bringing each image down to an appropriate size first.",
+          "A PDF is about as large as the images inside it. This tool saves each one as a high-quality JPEG, so a heavily compressed photo can come out larger than it went in, while a large PNG photo usually comes out smaller. To make the PDF smaller, reduce the width and height of the images first, for example with the Image Compressor. Fewer pixels make the biggest difference.",
           "For a typical multi-page document PDF intended for screen viewing, aim for 100–200 KB per page. For a document that will also be printed, 300–500 KB per page maintains sufficient quality. These targets require compressing source images appropriately before conversion."
         ]
       }
@@ -177,7 +177,7 @@ export const toolGuides: Record<string, ToolGuideData> = {
     mistakes: [
       "Converting images without sorting them first: images are added in the order you select them, and getting the page order wrong means re-doing the whole conversion.",
       "Using very high resolution source images without compressing first: a 50 MB PDF is impractical to email, upload, or review on mobile.",
-      "Forgetting to rotate landscape images: a mix of portrait and landscape pages in a single PDF looks unprofessional.",
+      "Leaving a sideways photo of a document as it is: turn it upright first, or the text will be small and hard to read on a portrait page.",
       "Assuming PDF preserves editing capability: once an image is in a PDF, you cannot easily edit individual pixels without specialized software."
     ]
   },
@@ -285,7 +285,7 @@ export const toolGuides: Record<string, ToolGuideData> = {
       {
         heading: "The Metric System: Why Most of the World Chose It",
         paragraphs: [
-          "The International System of Units (SI), commonly called the metric system, is used by every country in the world for scientific measurement and by the vast majority of countries for everyday life. Only three countries — the United States, Liberia, and Myanmar — have not officially adopted the metric system as their primary everyday measurement system, though all three use it for science, medicine, and international trade.",
+          "The International System of Units (SI), commonly called the metric system, is used by every country in the world for scientific measurement and by the vast majority of countries for everyday life. The United States is the main exception: people there still use miles, pounds and Fahrenheit every day, although science and medicine use metric units.",
           "The metric system's defining characteristic is its base-10 structure. Every unit is related to every other unit by a power of 10, and a consistent set of prefixes (kilo-, centi-, milli-, mega-, etc.) apply across all measurement types. This means that converting within the metric system is always just a matter of moving a decimal point — 1 kilometer is exactly 1,000 meters, 1 kilogram is exactly 1,000 grams, 1 centimeter is exactly 0.01 meters.",
           "This elegant consistency makes metric calculations dramatically easier than Imperial calculations. Converting 2.5 kilometers to meters takes a fraction of a second (2,500 meters). The equivalent Imperial conversion — 1.55 miles to feet — requires multiplying by 5,280, a number that has no logical relationship to any other conversion factor. The cognitive overhead of memorizing arbitrary Imperial conversion factors is why scientists worldwide, regardless of their home country, use metric units exclusively."
         ]
@@ -315,7 +315,7 @@ export const toolGuides: Record<string, ToolGuideData> = {
     ],
     tips: [
       "For quick mental metric-to-Imperial estimates: km × 0.6 ≈ miles, kg × 2.2 ≈ pounds, liters × 0.26 ≈ US gallons.",
-      "When cooking from international recipes, identify whether the recipe uses US cups (240 mL) or metric cups (250 mL) — the 4% difference can matter for precision baking.",
+      "When cooking from international recipes, check whether the recipe uses US cups (about 237 mL) or metric cups (250 mL). The difference is about 6%, which can matter in baking.",
       "For international business, always specify the unit system explicitly in written communications and contracts. Never assume the other party uses the same system.",
       "Scientific calculations should always use SI units unless specifically required otherwise. Convert to SI first, calculate, then convert back — this prevents compounding errors from converting mid-calculation.",
       "Temperature matters for travel more than you might think: 30°C (86°F) is very hot, 20°C (68°F) is comfortable, 10°C (50°F) requires a jacket."
@@ -543,22 +543,22 @@ export const toolGuides: Record<string, ToolGuideData> = {
 
   "resume-builder": {
     headline: "The Complete Guide to Writing a Professional Resume That Gets Interviews",
-    intro: "Your resume has approximately 6–7 seconds to make an impression before a recruiter decides whether to keep reading or move to the next application. Research by hiring platform Ladders using eye-tracking technology found that recruiters spend an average of 6.25 seconds on initial resume review. In that time, they follow a predictable pattern: name, current position and company, start and end dates, previous position, education. Everything else is secondary — which means the structure, clarity, and relevance of your resume's top section determines whether the rest gets read at all.",
+    intro: "A recruiter's first look at a resume is short. A 2018 eye-tracking study by the job site Ladders put it at 7.4 seconds on average, though the report did not say how many recruiters took part. Resumes with a clear summary at the top, bold job titles and short statements did best in that study; cluttered pages with long sentences and several columns did worst. Put what matters most for the job near the top.",
     sections: [
       {
         heading: "Understanding Your Two Audiences: ATS and Human Recruiters",
         paragraphs: [
-          "A modern resume must satisfy two fundamentally different readers: Applicant Tracking Systems (ATS) and human recruiters. ATS software is used by over 95% of Fortune 500 companies and a majority of mid-sized employers to automatically parse, rank, and filter resumes before a human sees them. An ATS extracts text from your resume, searches for keywords that match the job description, and scores your application against the role's requirements. Resumes with low keyword match scores are rejected before any human reads them.",
-          "ATS systems have specific weaknesses. They struggle with complex formatting: multi-column layouts often cause text to be read out of order; tables confuse the parser; headers and footers are frequently skipped; text embedded in images is invisible; unusual section names ('My Professional Journey' instead of 'Work Experience') are not recognized. A beautifully designed two-column resume with a sidebar might look impressive to a human but is completely unreadable to most ATS parsers.",
-          "Human recruiters, however, also need to be impressed. After your resume passes ATS screening, a recruiter needs to quickly find the information they are looking for — your most recent role, your years of experience, your skills, your education — and be compelled by what they find. Clarity, strong accomplishment statements, and professional formatting become paramount at this stage."
+          "A modern resume must satisfy two fundamentally different readers: Applicant Tracking Systems (ATS) and human recruiters. An ATS is the software many employers use to collect and search applications. It extracts the text from your resume, and recruiters then search or sort by skills, job titles and other terms. You may read that most resumes are rejected automatically before anyone sees them; we could not find reliable evidence for that. The real risk is simpler: if the software cannot read your file, a search will not find you.",
+          "ATS systems have specific weaknesses. They struggle with complex formatting: multi-column layouts often cause text to be read out of order; tables confuse the parser; headers and footers are frequently skipped; text embedded in images is invisible; unusual section names ('My Professional Journey' instead of 'Work Experience') are not recognized. A two-column resume with a sidebar may look good to a person and still come out jumbled as text.",
+          "Human recruiters, however, also need to be impressed. When a recruiter opens your resume, they need to quickly find the information they are looking for — your most recent role, your years of experience, your skills, your education — and be compelled by what they find. Clarity, strong accomplishment statements, and professional formatting become paramount at this stage."
         ]
       },
       {
         heading: "Formatting for Maximum ATS Compatibility",
         paragraphs: [
-          "Use a single-column layout. Two-column resumes are visually appealing but consistently fail ATS parsing. The parser reads left to right, top to bottom, and a sidebar column is typically misread, causing your contact information, skills, or other sidebar content to be concatenated with adjacent main column text — creating nonsensical passages that confuse the parser.",
+          "Use a single-column layout. Some software reads straight across the page, so text from a sidebar can end up mixed into the main column. The ATS version from this tool uses one column.",
           "Use standard section headings that ATS systems recognize: 'Work Experience' or 'Professional Experience,' 'Education,' 'Skills,' 'Certifications.' Creative alternatives like 'What I've Built' or 'Career Highlights' will not be categorized correctly by most systems.",
-          "Submit as a text-based PDF, not an image-based PDF. A text-based PDF is created by any word processor or resume builder — when you select text in the PDF and it highlights, it's text-based. An image-based PDF (like a scanned document or certain design tools' exports) shows your resume as a photograph — no text can be extracted. Many ATS systems cannot read image-based PDFs at all."
+          "Submit as a text-based PDF, not an image-based PDF. If you can select words in the PDF, it is text-based; Word and Google Docs both make this kind. An image-based PDF is a picture of the page, with no text for software to read. In this tool, Download ATS version makes a text-based PDF and Download PDF makes an image-based one."
         ]
       },
       {
@@ -578,7 +578,7 @@ export const toolGuides: Record<string, ToolGuideData> = {
       }
     ],
     tips: [
-      "Use keywords from the job description verbatim, not synonyms. ATS systems match exact text, and 'collaborated' and 'coordinated' are different strings even if they mean similar things to a human.",
+      "Use the job advert's own words where they are true of you. A recruiter who searches for 'accounts payable' may not find a resume that only says 'invoice processing'.",
       "Keep your resume to one page if you have fewer than 10 years of experience. Two pages is appropriate for 10–20 years. Three pages is appropriate only for senior academics or executives with extensive publications and board positions.",
       "Use a clean, professional font (Calibri, Arial, or Garamond) at 10–12pt for body text and 14–16pt for your name. Decorative or unusual fonts may not render correctly in all PDF viewers.",
       "Include a brief skills section near the top listing your key technical and professional skills — this helps ATS systems find qualifications that might be embedded deep in your experience bullet points.",
@@ -588,7 +588,7 @@ export const toolGuides: Record<string, ToolGuideData> = {
       "Using a creative template with complex formatting: visually impressive to humans but frequently unreadable by ATS systems. Prioritize structure over aesthetics.",
       "Listing responsibilities instead of accomplishments: 'managed projects' tells employers nothing; 'delivered 8 projects on time and under budget over 2 years' tells them your track record.",
       "Including a photo: in the United States, Canada, and UK, including a photo invites unconscious bias and is explicitly discouraged by most employers. In Germany and parts of Europe, the norm is different — know your market.",
-      "Using the same resume for every application without tailoring: ATS systems score keyword match, and a generic resume consistently scores lower than one with keywords from the specific job description."
+      "Using the same resume for every application without tailoring: a resume that uses the terms from the advert is easier to find in a search and easier to match to the job."
     ]
   },
 

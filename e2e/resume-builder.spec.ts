@@ -16,7 +16,7 @@ test.describe("Resume Builder persistence", () => {
     await page.getByLabel("Email *").fill("azmeer@example.com");
 
     // Wait past the 500ms autosave debounce.
-    await expect(page.getByText(/saved in this browser/i)).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByText("Saved in this browser", { exact: true })).toBeVisible({ timeout: 10_000 });
 
     await page.reload();
 
@@ -29,7 +29,7 @@ test.describe("Resume Builder persistence", () => {
   test("survives navigating away and back", async ({ page }) => {
     await page.goto("/tools/resume-builder");
     await page.getByLabel("Full Name *").fill("Persisted Person");
-    await expect(page.getByText(/saved in this browser/i)).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByText("Saved in this browser", { exact: true })).toBeVisible({ timeout: 10_000 });
 
     await page.goto("/tools/unit-converter");
     await page.goto("/tools/resume-builder");
@@ -42,7 +42,7 @@ test.describe("Resume Builder persistence", () => {
   test("clear resume empties the form and the stored copy", async ({ page }) => {
     await page.goto("/tools/resume-builder");
     await page.getByLabel("Full Name *").fill("Temporary");
-    await expect(page.getByText(/saved in this browser/i)).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByText("Saved in this browser", { exact: true })).toBeVisible({ timeout: 10_000 });
 
     await page.getByRole("button", { name: /clear resume/i }).click();
     await expect(page.getByLabel("Full Name *")).toHaveValue("");
